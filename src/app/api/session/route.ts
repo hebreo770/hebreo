@@ -5,6 +5,7 @@ import { SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/modules/auth/session";
 import { adminAuth } from "@/modules/firebase/admin";
 import { DEFAULT_LOCALE, LOCALES } from "@/modules/i18n/config";
 import { logError } from "@/modules/observability/logger";
+import { isSameOrigin } from "@/modules/security/origin";
 import { ensureUser } from "@/modules/users/repository";
 import { sendVerificationEmail } from "@/modules/users/verification";
 
@@ -17,11 +18,6 @@ const bodySchema = z.object({
 });
 
 const MAX_TOKEN_AGE_SECONDS = 5 * 60;
-
-function isSameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  return !!origin && origin === request.nextUrl.origin;
-}
 
 /** Cambia la prueba de contraseña de Firebase por una cookie de sesión protegida. */
 export async function POST(request: NextRequest) {

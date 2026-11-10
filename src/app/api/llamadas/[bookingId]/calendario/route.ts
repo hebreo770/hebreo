@@ -1,4 +1,5 @@
 import { getSessionUser, requestLocale } from "@/modules/auth/session";
+import { publicOrigin } from "@/modules/security/origin";
 import { bookingFor } from "@/modules/calls/access";
 import { buildIcs } from "@/modules/calls/rules";
 import { getDictionary, translatorFor } from "@/modules/i18n/dictionary";
@@ -14,7 +15,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/llama
   const locale = await requestLocale();
   const t = translatorFor(await getDictionary(locale));
   const forStudent = booking.studentUid === user.uid;
-  const page = new URL(forStudent ? `/${locale}/panel/llamadas` : `/${locale}/panel/profesor/llamadas/${booking.id}`, request.url).toString();
+  const page = new URL(forStudent ? `/${locale}/panel/llamadas` : `/${locale}/panel/profesor/llamadas/${booking.id}`, publicOrigin(request)).toString();
   const title = booking.kind === "group"
     ? t("calls.icsGroupTitle", { title: booking.title })
     : forStudent
