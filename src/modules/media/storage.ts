@@ -60,6 +60,26 @@ async function remoteSigned(kind: "b2" | "r2", key: string, method: Method, ttl:
  */
 let corsReady: Promise<void> | null = null;
 
+/** Backblaze informa el depósito de la clave de distintas formas según la versión de su API. */
+type B2Allowed = { bucketId?: string | null; bucketName?: string | null; buckets?: { id: string; name: string | null }[] | null };
+
+export function findBucketId(allowed: B2Allowed | undefined | null, name: string): string | null {
+  if (!allowed) return null;
+  if (allowed.bucketId && allowed.bucketName === name) return allowed.bucketId;
+  return allowed.buckets?.find((b) => b.name === name)?.id ?? null;
+}
+
+async function lookupBucketId(apiUrl: string, token: string, accountId: string, name: string): Promise<string | null> {
+  const response = await fetch(`${apiUrl}/b2api/v3/b2_list_buckets`, {
+    method: "POST",
+    headers: { authorization: token, "content-type": "application/json" },
+    body: JSON.stringify({ accountId, bucketName: name }),
+  });
+  if (!response.ok) return null;
+  const data = (await response.json()) as { buckets?: { bucketId: string; bucketName: string }[] };
+  return data.buckets?.find((b) => b.bucketName === name)?.bucketId ?? null;
+}
+
 function ensureB2Cors(): Promise<void> {
   corsReady ??= installB2Cors().catch((error) => {
     corsReady = null;
@@ -77,10 +97,12 @@ async function installB2Cors(): Promise<void> {
   const auth = (await authResponse.json()) as {
     accountId: string;
     authorizationToken: string;
-    apiInfo: { storageApi: { apiUrl: string; allowed?: { buckets?: { id: string; name: string }[] } } };
+    apiInfo: { storageApi: B2Allowed & { apiUrl: string; allowed?: B2Allowed } };
   };
-  const bucket = auth.apiInfo.storageApi.allowed?.buckets?.find((b) => b.name === B2_BUCKET);
-  if (!bucket) throw new Error("B2: la clave no tiene acceso al depósito B2_BUCKET");
+  const storage = auth.apiInfo.storageApi;
+  const bucketId = findBucketId(storage, B2_BUCKET) ?? findBucketId(storage.allowed, B2_BUCKET) ?? (await lookupBucketId(storage.apiUrl, auth.authorizationToken, auth.accountId, B2_BUCKET));
+  if (!bucketId) throw new Error("B2: la clave no tiene acceso al depósito B2_BUCKET");
+  const bucket = { id: bucketId };
   const origins = [...new Set([process.env.APP_URL, process.env.RENDER_EXTERNAL_URL].filter((u): u is string => !!u).map((u) => new URL(u).origin))];
   if (origins.length === 0) throw new Error("B2: falta APP_URL para saber desde qué dirección se suben videos");
   const update = await fetch(`${auth.apiInfo.storageApi.apiUrl}/b2api/v3/b2_update_bucket`, {

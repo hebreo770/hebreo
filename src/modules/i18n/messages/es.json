@@ -1125,7 +1125,7 @@
   "config.firebaseHelp": "Con el simulador local no hace falta. Para publicar: FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL y FIREBASE_PRIVATE_KEY.",
   "config.secret": "Clave secreta del sitio",
   "config.secretHelp": "APP_SECRET: una frase larga y única (al menos 16 caracteres). Protege las evaluaciones y los archivos firmados.",
-  "config.videos": "Videos (Cloudflare R2)",
+  "config.videos": "Videos (Backblaze B2 o Cloudflare R2)",
   "config.videosHelp": "MEDIA_STORAGE=b2 con B2_REGION, B2_BUCKET, B2_KEY_ID y B2_APPLICATION_KEY (o MEDIA_STORAGE=r2 con las cuatro R2_*). Sin esto, en el sitio publicado no se pueden subir ni ver videos.",
   "config.email": "Correos de aviso (Resend)",
   "config.emailHelp": "EMAIL_PROVIDER=resend, RESEND_API_KEY y EMAIL_FROM con tu dominio. Sin esto, los avisos llegan solo al sitio.",
