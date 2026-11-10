@@ -1,0 +1,49 @@
+# Publicación de prueba en Render (plan gratis). Ver docs/LANZAMIENTO.md, sección Render.
+# Los valores NEXT_PUBLIC_* son públicos (el navegador los recibe igual). Las claves secretas
+# no van acá: Render las pide al crear el servicio (sync: false) o las genera solo.
+services:
+  - type: web
+    name: vivi-academia
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Firebase: datos públicos de la app web.
+      - key: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+        value: vivi-academia
+      - key: NEXT_PUBLIC_FIREBASE_API_KEY
+        value: AIzaSyDX3ItWgz5UDunTqZZkQGi1iGTYTYSDuhU
+      - key: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+        value: vivi-academia.firebaseapp.com
+      - key: NEXT_PUBLIC_FIREBASE_APP_ID
+        value: "1:1021592830684:web:e079041dd6159fedddaa19"
+      # Firebase: servidor. Las dos últimas son SECRETAS y se cargan en Render.
+      - key: FIREBASE_PROJECT_ID
+        value: vivi-academia
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      # Claves internas: Render inventa un valor largo al azar.
+      - key: APP_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      # Todavía sin servicios conectados.
+      - key: AI_PROVIDER
+        value: "off"
+      - key: STT_PROVIDER
+        value: "off"
+      - key: TTS_PROVIDER
+        value: browser
+      - key: EMAIL_PROVIDER
+        value: "off"
+      - key: PAYMENT_PROVIDER
+        value: none

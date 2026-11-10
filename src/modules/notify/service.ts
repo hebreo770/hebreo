@@ -6,6 +6,7 @@ import { DEFAULT_LOCALE, hasLocale, type Locale } from "@/modules/i18n/config";
 import { getDictionary } from "@/modules/i18n/dictionary";
 import { formatMessage, type Messages } from "@/modules/i18n/format";
 import { logError } from "@/modules/observability/logger";
+import { siteUrl } from "@/modules/seo/site";
 import { emailHtml, emailProvider, sendEmail } from "./email";
 import { isNotificationType, mergePrefs, wants, type AppNotification, type NotificationParams, type NotificationType } from "./types";
 
@@ -57,8 +58,7 @@ export async function notify(uid: string, type: NotificationType, params: Notifi
       const messages = await getDictionary(locale);
       const timeZone = typeof params.tz === "string" ? params.tz : DEFAULT_TZ;
       const { title, body } = renderNotification(messages, locale, type, params, timeZone);
-      const base = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-      const url = `${base}/${locale}${path ?? "/panel"}`;
+      const url = `${siteUrl()}/${locale}${path ?? "/panel"}`;
       const footer = messages["notify.emailFooter"] ?? "";
       await sendEmail({
         to: user.email,

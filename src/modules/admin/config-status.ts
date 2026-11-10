@@ -24,7 +24,7 @@ export function configChecks(): ConfigCheck[] {
     { key: "secret", level: secret.length >= 16 ? "ok" : local ? "warning" : "missing" },
     { key: "videos", level: process.env.MEDIA_STORAGE === "r2" && has("R2_ACCOUNT_ID", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY") ? "ok" : local ? "warning" : "missing" },
     { key: "email", level: emailProvider() === "resend" && has("RESEND_API_KEY", "EMAIL_FROM") ? "ok" : local ? "warning" : "missing" },
-    { key: "appUrl", level: has("APP_URL") ? "ok" : local ? "warning" : "missing" },
+    { key: "appUrl", level: has("APP_URL") || has("RENDER_EXTERNAL_URL") ? "ok" : local ? "warning" : "missing" },
     { key: "cron", level: has("CRON_SECRET") ? "ok" : local ? "warning" : "missing" },
     { key: "contact", level: has("CONTACT_EMAIL") ? "ok" : "warning" },
     { key: "ai", level: aiProvider() === "off" ? "warning" : "ok" },
