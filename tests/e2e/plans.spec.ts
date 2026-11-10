@@ -33,7 +33,10 @@ function outboxFor(email: string): string[] {
   }
 }
 
+const DEMO_PAYMENTS = process.env.PW_PAYMENTS === "demo";
+
 test("planes: el administrador pone precio y publica; el alumno pide el plan y se activa", async ({ page, browser, baseURL, viewport, isMobile }) => {
+  test.skip(DEMO_PAYMENTS, "Con pagos de prueba el alumno compra en vez de pedir el plan.");
   test.setTimeout(150_000);
   const opts = { baseURL, viewport, isMobile };
   const admin = await adminPage(browser, opts);
@@ -109,6 +112,51 @@ test("planes: el administrador pone precio y publica; el alumno pide el plan y s
   await admin.goto("/es/panel/admin/estadisticas");
   await expect(admin.getByTestId("stats")).toContainText("Alumnos");
   await expect(admin.getByTestId("stats")).toContainText("Con plan pago");
+  await admin.context().close();
+});
+
+test("pagos de prueba: el alumno compra con una tarjeta inventada y el plan se activa", async ({ page, browser, baseURL, viewport, isMobile }) => {
+  test.skip(!DEMO_PAYMENTS, "Solo con PW_PAYMENTS=demo.");
+  test.setTimeout(150_000);
+  const admin = await adminPage(browser, { baseURL, viewport, isMobile });
+  await admin.goto("/es/panel/admin/planes");
+  const academy = admin.getByTestId("plan-admin-academia");
+  await academy.locator("summary").click();
+  await academy.getByLabel("Precio", { exact: true }).fill("25");
+  await academy.getByLabel("Estado").selectOption("published");
+  await academy.getByRole("button", { name: "Guardar" }).click();
+  await expect(academy.getByRole("status")).toHaveText("Guardado");
+
+  await page.goto("/es#planes");
+  await expect(page.getByText("Pagos en modo de prueba")).toBeVisible();
+  const email = await newStudent(page, "Compradora Prueba");
+  await page.goto("/es/panel/plan");
+  await expect(page.getByTestId("demo-notice")).toBeVisible();
+
+  // Los datos de la tarjeta nunca salen del navegador.
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") sent.push(request.postData() ?? "");
+  });
+  await page.getByTestId("plan-academia").getByRole("button", { name: "Comprar" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Pago de prueba");
+  await dialog.getByLabel("Nombre en la tarjeta").fill("Compradora Prueba");
+  await dialog.getByLabel("Número de tarjeta").fill("4242 4242 4242 4242");
+  await dialog.getByLabel("Vencimiento (MM/AA)").fill("12/30");
+  await dialog.getByLabel("Código de seguridad").fill("123");
+  await dialog.getByRole("button", { name: /Pagar/ }).click();
+  await expect(dialog.getByRole("heading", { name: "¡Compra aprobada!" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Listo" }).click();
+  expect(sent.some((body) => body.includes("4242") || body.includes("12/30"))).toBe(false);
+
+  await expect(page.getByTestId("current-plan")).toContainText("Academia");
+  await expect(page.getByTestId("current-plan")).toContainText("Compra de prueba");
+  await expect(page.getByTestId("plan-academia")).toContainText("Es tu plan");
+
+  // El administrador la ve marcada como compra de prueba.
+  await admin.goto("/es/panel/admin/planes");
+  await expect(admin.getByTestId("subscription").filter({ hasText: email })).toContainText("Compra de prueba");
   await admin.context().close();
 });
 

@@ -70,7 +70,7 @@ export function toSubscription(snap: DocumentSnapshot): Subscription | null {
     status: d.status === "cancelled" || d.status === "expired" ? d.status : "active",
     startedAt: iso(d.startedAt),
     endsAt: iso(d.endsAt),
-    source: d.source === "provider" ? "provider" : "manual",
+    source: d.source === "provider" || d.source === "demo" ? d.source : "manual",
   };
 }
 

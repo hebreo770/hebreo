@@ -25,7 +25,8 @@ export interface PaymentProvider {
   verifyWebhook(request: Request): Promise<PaymentEvent | null>;
 }
 
-const none: PaymentProvider = {
+/** Ningún servicio conectado: el alumno pide el plan y el administrador lo activa. */
+const NONE: PaymentProvider = {
   id: "none",
   async checkoutUrl() {
     return null;
@@ -35,13 +36,20 @@ const none: PaymentProvider = {
   },
 };
 
+/**
+ * Pagos de prueba (PAYMENT_PROVIDER=demo): para mostrar y probar la compra completa sin cobrar.
+ * El formulario de tarjeta no envía ningún dato al servidor; la suscripción queda marcada como "demo".
+ * Apagarlo antes de cobrar de verdad.
+ */
+const DEMO: PaymentProvider = { ...NONE, id: "demo" };
+
 export function paymentProvider(): PaymentProvider {
-  switch (process.env.PAYMENT_PROVIDER) {
-    // case "lemonsqueezy": return lemonSqueezy;  ← cuando se conecte
-    default:
-      return none;
-  }
+  // Cuando se conecte un servicio real (por ejemplo Lemon Squeezy), se agrega acá.
+  return process.env.PAYMENT_PROVIDER === "demo" ? DEMO : NONE;
 }
 
-/** ¿Hay un servicio de pago conectado? Si no, los planes se piden y se activan a mano. */
-export const paymentsConnected = () => paymentProvider().id !== "none";
+/** ¿Están activos los pagos de prueba? */
+export const demoPayments = () => paymentProvider().id === "demo";
+
+/** ¿Hay un servicio de pago real conectado? Si no, los planes se piden y se activan a mano. */
+export const paymentsConnected = () => !["none", "demo"].includes(paymentProvider().id);

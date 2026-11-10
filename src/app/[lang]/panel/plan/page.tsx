@@ -2,8 +2,8 @@ import { ConfirmForm } from "@/components/ConfirmForm";
 import { userUsageToday } from "@/modules/ai/usage";
 import { requireRole } from "@/modules/auth/session";
 import { cancelRequestAction } from "@/modules/billing/actions";
-import { RequestPlanButton } from "@/modules/billing/forms";
-import { paymentsConnected } from "@/modules/billing/provider";
+import { DemoCheckoutButton, RequestPlanButton } from "@/modules/billing/forms";
+import { demoPayments, paymentsConnected } from "@/modules/billing/provider";
 import { entitlementsFor, listPlans, myPendingRequest } from "@/modules/billing/repository";
 import { callsLeft, monthKey } from "@/modules/billing/rules";
 import { PlanCard, limitLines, priceLabel } from "@/modules/billing/ui";
@@ -32,6 +32,7 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
   const usedCalls = individualCallsInMonth(bookings, monthKey(now));
   const available = plans.filter((p) => p.status === "published" && !p.isDefault && p.price !== null);
   const pendingPlan = pending ? plans.find((p) => p.id === pending.planId) : null;
+  const demo = demoPayments();
 
   return (
     <div className="animate-fade-up space-y-8">
@@ -44,6 +45,7 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
         <p className="text-sm font-semibold text-sun">{t("plan.current")}</p>
         <h2 className="font-display text-3xl">{plan?.name[locale] ?? t("plan.free")}</h2>
         {paid && subscription?.endsAt && <p className="text-paper/80">{t("plan.until", { date: dateFormat.format(new Date(subscription.endsAt)) })}</p>}
+        {paid && subscription?.source === "demo" && <p className="mt-1 inline-block rounded-md bg-sun px-2 py-0.5 text-sm font-bold text-ink">{t("plan.demoBadge")}</p>}
         {!paid && plan && <p className="text-paper/80">{priceLabel(t, plan, locale)}</p>}
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {limitLines(t, limits).map((line) => (
@@ -79,7 +81,11 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
 
       <section aria-labelledby="plans-title" className="space-y-4">
         <h2 id="plans-title" className="font-display text-2xl">{t("plan.othersTitle")}</h2>
-        {!paymentsConnected() && <p className="text-ink-soft">{t("plan.manualPayment")}</p>}
+        {demo ? (
+          <p className="rounded-xl border-2 border-sun bg-sun/15 p-3 font-semibold" data-testid="demo-notice">{t("plan.demoNotice")}</p>
+        ) : (
+          !paymentsConnected() && <p className="text-ink-soft">{t("plan.manualPayment")}</p>
+        )}
         {available.length === 0 ? (
           <p className="card p-6 text-center text-ink-soft">{t("plan.noneYet")}</p>
         ) : (
@@ -88,6 +94,8 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
               <PlanCard key={p.id} plan={p} t={t} locale={locale} highlight={p.id === plan?.id}>
                 {p.id === plan?.id && paid ? (
                   <span className="badge bg-sea/15 text-sea-deep">✓ {t("plan.yourPlan")}</span>
+                ) : demo ? (
+                  <DemoCheckoutButton m={m} planId={p.id} planName={p.name[locale]} priceText={priceLabel(t, p, locale)} />
                 ) : pending ? null : (
                   <RequestPlanButton m={m} planId={p.id} planName={p.name[locale]} />
                 )}

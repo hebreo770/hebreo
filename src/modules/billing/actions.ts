@@ -9,7 +9,9 @@ import { notifyAdminsLater, notifyLater } from "@/modules/notify/service";
 import { logError } from "@/modules/observability/logger";
 import { writeAudit } from "@/modules/users/repository";
 import { PLANS_TAG, listPlans, myPendingRequest, planRequestsCol, plansCol, subscriptionsCol, toSubscription } from "./repository";
-import { CURRENCIES, INTERVALS, extendEnd, isActive } from "./rules";
+import { allowAction } from "@/modules/security/limits";
+import { demoPayments } from "./provider";
+import { CURRENCIES, INTERVALS, INTERVAL_DAYS, extendEnd, isActive } from "./rules";
 
 export type BillingState = { status: "idle" | "ok" | "error"; error?: string; n: number };
 const ok = (prev: BillingState): BillingState => ({ status: "ok", n: prev.n + 1 });
@@ -25,7 +27,7 @@ async function requireAdmin() {
 }
 
 /** Activa (o extiende) un plan. Si ya tenía ese plan vigente, se suman los días al final. */
-async function activatePlan(uid: string, planId: string, days: number, actorUid: string) {
+async function activatePlan(uid: string, planId: string, days: number, actorUid: string, source: "manual" | "demo" = "manual") {
   const ref = subscriptionsCol().doc(uid);
   const endsAt = await adminDb().runTransaction(async (tx) => {
     const current = toSubscription(await tx.get(ref));
@@ -37,7 +39,7 @@ async function activatePlan(uid: string, planId: string, days: number, actorUid:
         planId,
         status: "active",
         endsAt: Timestamp.fromDate(new Date(end)),
-        source: "manual",
+        source,
         activatedBy: actorUid,
         expiringNotified: false,
         updatedAt: FieldValue.serverTimestamp(),
@@ -81,6 +83,28 @@ export async function requestPlanAction(prev: BillingState, form: FormData): Pro
   }
   notifyAdminsLater("plan_request", { name: student.displayName, plan_es: plan.name.es, plan_he: plan.name.he }, "/panel/admin/planes");
   refresh();
+  return ok(prev);
+}
+
+/**
+ * Compra de prueba (solo con PAYMENT_PROVIDER=demo). No recibe datos de tarjeta: el formulario
+ * no los envía. Activa el plan por su período, marcado como "demo" para distinguirlo de los pagos reales.
+ */
+export async function demoPurchaseAction(prev: BillingState, form: FormData): Promise<BillingState> {
+  const student = await requireRole(await requestLocale(), ["student"]);
+  if (!demoPayments()) return fail(prev, "plan.errorUnavailable");
+  const planId = form.get("planId");
+  const plan = (await listPlans()).find((p) => p.id === planId);
+  if (!plan || plan.status !== "published" || plan.isDefault || !plan.price) return fail(prev, "plan.errorUnavailable");
+  if (!(await allowAction(student.uid, "demoPurchase"))) return fail(prev, "common.tooMany");
+  try {
+    await activatePlan(student.uid, plan.id, INTERVAL_DAYS[plan.interval], student.uid, "demo");
+    await writeAudit({ actorUid: student.uid, action: "plan.demoPurchase", target: student.uid, detail: plan.id });
+  } catch (error) {
+    logError("billing.demoPurchase", error);
+    return fail(prev, "common.error");
+  }
+  // La página se actualiza cuando la persona cierra el mensaje de compra aprobada.
   return ok(prev);
 }
 

@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import type { Messages } from "@/modules/i18n/format";
-import { assignPlanAction, requestPlanAction, savePlanAction, type BillingState } from "./actions";
+import { assignPlanAction, demoPurchaseAction, requestPlanAction, savePlanAction, type BillingState } from "./actions";
 import { CURRENCIES, INTERVALS } from "./rules";
 import type { Plan } from "./types";
 
@@ -40,6 +41,65 @@ export function RequestPlanButton({ m, planId, planName }: { m: Messages; planId
             <button type="submit" disabled={pending} className="btn btn-primary btn-small">{m["plan.sendRequest"]}</button>
           </div>
         </form>
+      </dialog>
+    </>
+  );
+}
+
+/**
+ * Compra de prueba. Los campos de la tarjeta NO tienen "name": el navegador no los envía y el
+ * servidor nunca los recibe. Solo viaja el plan elegido. Sirve cualquier número.
+ */
+export function DemoCheckoutButton({ m, planId, planName, priceText }: { m: Messages; planId: string; planName: string; priceText: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, action, pending] = useActionState(demoPurchaseAction, initial);
+  const router = useRouter();
+  const id = `demo-${planId}`;
+  // Después de comprar, al cerrar el mensaje se actualiza la página con el plan nuevo.
+  const onClose = () => {
+    if (state.status === "ok") router.refresh();
+  };
+  return (
+    <>
+      <button type="button" onClick={() => dialog.current?.showModal()} className="btn btn-primary w-full">{m["plan.buy"]}</button>
+      <dialog ref={dialog} onClose={onClose} aria-labelledby={`${id}-title`} className="m-auto w-[min(92vw,28rem)] rounded-2xl p-6 text-ink shadow-card backdrop:bg-ink/50">
+        {state.status === "ok" ? (
+          <div className="space-y-3 text-center" role="status">
+            <p className="text-4xl" aria-hidden="true">🎉</p>
+            <h2 id={`${id}-title`} className="font-display text-2xl">{m["plan.demoDoneTitle"]}</h2>
+            <p className="text-ink-soft">{m["plan.demoDoneText"].replace("{plan}", planName)}</p>
+            <button type="button" className="btn btn-primary" onClick={() => dialog.current?.close()}>{m["plan.demoDoneButton"]}</button>
+          </div>
+        ) : (
+          <form action={action} className="space-y-3" autoComplete="off">
+            <h2 id={`${id}-title`} className="font-display text-2xl">{m["plan.buyTitle"].replace("{plan}", planName)}</h2>
+            <p className="rounded-lg border-2 border-sun bg-sun/15 p-3 text-sm font-semibold">{m["plan.demoWarning"]}</p>
+            <input type="hidden" name="planId" value={planId} />
+            <div>
+              <label htmlFor={`${id}-holder`} className="field-label">{m["plan.cardHolder"]}</label>
+              <input id={`${id}-holder`} required maxLength={60} autoComplete="off" className="field-input" />
+            </div>
+            <div>
+              <label htmlFor={`${id}-number`} className="field-label">{m["plan.cardNumber"]}</label>
+              <input id={`${id}-number`} required inputMode="numeric" pattern="[0-9 ]{12,23}" maxLength={23} placeholder="4242 4242 4242 4242" dir="ltr" autoComplete="off" className="field-input" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`${id}-expiry`} className="field-label">{m["plan.cardExpiry"]}</label>
+                <input id={`${id}-expiry`} required inputMode="numeric" pattern="[0-9]{2}/?[0-9]{2}" maxLength={5} placeholder="12/30" dir="ltr" autoComplete="off" className="field-input" />
+              </div>
+              <div>
+                <label htmlFor={`${id}-cvc`} className="field-label">{m["plan.cardCvc"]}</label>
+                <input id={`${id}-cvc`} required inputMode="numeric" pattern="[0-9]{3,4}" maxLength={4} placeholder="123" dir="ltr" autoComplete="off" className="field-input" />
+              </div>
+            </div>
+            <Feedback state={state} m={m} />
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => dialog.current?.close()}>{m["common.cancel"]}</button>
+              <button type="submit" disabled={pending} className="btn btn-primary btn-small">{m["plan.payButton"].replace("{price}", priceText)}</button>
+            </div>
+          </form>
+        )}
       </dialog>
     </>
   );

@@ -99,6 +99,7 @@ export default async function AdminPlansPage({ params }: PageProps<"/[lang]/pane
                   <span className="text-sm text-ink-soft">
                     {planName(s.planId)} · {s.endsAt ? t("plan.until", { date: dateFormat.format(new Date(s.endsAt)) }) : t("plan.noEnd")}
                   </span>
+                  {s.source === "demo" && <span className="badge mt-1 bg-sun/30 text-ink">{t("plan.demoBadge")}</span>}
                 </span>
                 <ConfirmForm
                   action={cancelSubscriptionAction}

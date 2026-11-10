@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CheckIcon, CityMap, CityScene, Logo } from "@/components/brand";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { demoPayments } from "@/modules/billing/provider";
 import { publishedPlans } from "@/modules/billing/repository";
 import { PlanCard } from "@/modules/billing/ui";
 import { getTranslator } from "@/modules/i18n/dictionary";
@@ -205,6 +206,7 @@ export default async function HomePage({ params, searchParams }: PageProps<"/[la
             <div className="reveal max-w-2xl">
               <h2 className="section-title">{t("plans.title")}</h2>
               <p className="mt-4 text-lg text-ink-soft">{t("plans.text")}</p>
+              {demoPayments() && <p className="mt-3 inline-block rounded-lg border-2 border-sun bg-sun/15 px-3 py-2 text-sm font-semibold">{t("plan.demoPublicNotice")}</p>}
             </div>
             {/* Los planes, precios y beneficios se editan desde el panel del administrador. */}
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

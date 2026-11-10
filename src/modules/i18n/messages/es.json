@@ -1138,5 +1138,19 @@
   "config.ai": "Personajes con inteligencia artificial",
   "config.aiHelp": "Apagada: los personajes responden con reglas. La IA local solo funciona en tu PC; para el sitio publicado hace falta un proveedor en la nube.",
   "config.payments": "Servicio de pagos",
-  "config.paymentsHelp": "Sin conectar: los planes se piden y los activás a mano desde Planes."
+  "config.paymentsHelp": "Sin conectar: los planes se piden y los activás a mano desde Planes. Si PAYMENT_PROVIDER=demo, las compras son de prueba (no se cobra nada): apagalo antes de cobrar de verdad.",
+  "plan.buy": "Comprar",
+  "plan.buyTitle": "Comprar el plan {plan}",
+  "plan.payButton": "Pagar {price}",
+  "plan.cardHolder": "Nombre en la tarjeta",
+  "plan.cardNumber": "Número de tarjeta",
+  "plan.cardExpiry": "Vencimiento (MM/AA)",
+  "plan.cardCvc": "Código de seguridad",
+  "plan.demoWarning": "Pago de prueba: no se cobra nada. No uses una tarjeta real; sirve cualquier número, por ejemplo 4242 4242 4242 4242. Los datos de la tarjeta no se envían.",
+  "plan.demoNotice": "Los pagos están en modo de prueba: podés comprar cualquier plan con una tarjeta inventada y no se cobra nada.",
+  "plan.demoPublicNotice": "Pagos en modo de prueba: todavía no se cobra nada.",
+  "plan.demoDoneTitle": "¡Compra aprobada!",
+  "plan.demoDoneText": "Tu plan {plan} ya está activo. Fue una compra de prueba: no se cobró nada.",
+  "plan.demoDoneButton": "Listo",
+  "plan.demoBadge": "Compra de prueba"
 }

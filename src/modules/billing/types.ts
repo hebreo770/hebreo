@@ -24,8 +24,8 @@ export interface Subscription {
   status: "active" | "cancelled" | "expired";
   startedAt: string | null;
   endsAt: string | null;
-  /** manual: lo activó el administrador. provider: lo confirmó el servicio de pagos. */
-  source: "manual" | "provider";
+  /** manual: lo activó el administrador. provider: lo confirmó el servicio de pagos. demo: compra de prueba, sin cobro. */
+  source: "manual" | "provider" | "demo";
 }
 
 export interface PlanRequest {

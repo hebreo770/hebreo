@@ -26,7 +26,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/es`,
     reuseExistingServer: true,
     // Las pruebas automáticas no dependen de la IA local: los personajes usan reglas.
-    env: { AI_PROVIDER: "off", STT_PROVIDER: "off", TTS_PROVIDER: "browser" },
+    env: { AI_PROVIDER: "off", STT_PROVIDER: "off", TTS_PROVIDER: "browser", PAYMENT_PROVIDER: process.env.PW_PAYMENTS ?? "none" },
     timeout: 180_000,
   },
 });
