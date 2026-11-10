@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { AwsClient } from "aws4fetch";
+import { appSecret } from "@/modules/security/secret";
 
 /**
  * Dónde se guardan los videos.
@@ -50,7 +51,8 @@ async function r2Signed(key: string, method: Method, ttl: number): Promise<strin
 // ---------- Local ----------
 
 function localSecret(): string {
-  return process.env.MEDIA_SIGNING_SECRET || "solo-para-pruebas-locales";
+  // Sin una clave propia solo funciona con el simulador (nunca en el sitio publicado).
+  return appSecret();
 }
 
 export function localSignature(method: Method, key: string, exp: number): string {

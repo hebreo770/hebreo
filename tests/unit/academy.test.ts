@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeCourseAccess, type CourseTree } from "@/modules/academy/access";
 import { correctAnswerText, grade, normalize } from "@/modules/academy/grading";
-import { seededShuffle, toPublicQuestion } from "@/modules/academy/public-quiz";
+import { fromPublicAnswer, seededShuffle, toPublicQuestion } from "@/modules/academy/public-quiz";
 import { DEFAULT_QUIZ, type Course, type Lesson, type LessonProgress, type Question } from "@/modules/academy/types";
 
 const both = (text: string) => ({ es: text, he: text });
@@ -137,17 +137,47 @@ describe("corrección de respuestas", () => {
 });
 
 describe("preguntas que recibe el navegador", () => {
+  const SECRET = "clave-de-prueba-larga";
+
   it("nunca incluyen la respuesta", () => {
-    const pub = toPublicQuestion(question, "es", "seed", true);
+    const pub = toPublicQuestion(question, "es", "seed", true, SECRET);
     expect(JSON.stringify(pub)).not.toContain("correctOptionId");
     const fill: Question = { id: "f", type: "fill", prompt: both(""), explanation: both(""), sentence: "Me ___", accepted: ["llamo"] };
-    expect(JSON.stringify(toPublicQuestion(fill, "es", "s", false))).not.toContain("llamo");
+    expect(JSON.stringify(toPublicQuestion(fill, "es", "s", false, SECRET))).not.toContain("llamo");
+  });
+
+  it("las opciones llevan códigos que cambian en cada intento y no revelan cuál es la correcta", () => {
+    const one = toPublicQuestion(question, "es", "intento-1", false, SECRET);
+    const two = toPublicQuestion(question, "es", "intento-2", false, SECRET);
+    if (one.type !== "choice" || two.type !== "choice") throw new Error("tipo");
+    const realIds = question.type === "choice" ? question.options.map((o) => o.id) : [];
+    expect(one.options.map((o) => o.id).some((id) => realIds.includes(id))).toBe(false);
+    expect(one.options[0].id).not.toBe(two.options[0].id);
+    // El servidor traduce el código a la opción real y la corrige bien.
+    const chosen = one.options.find((o) => o.text === (question.type === "choice" ? question.options.find((x) => x.id === question.correctOptionId)!.text : ""))!;
+    const real = fromPublicAnswer(question, { kind: "option", optionId: chosen.id }, "intento-1", SECRET);
+    expect(grade(question, real).correct).toBe(true);
+    // Un código de otro intento no sirve.
+    expect(grade(question, fromPublicAnswer(question, { kind: "option", optionId: chosen.id }, "intento-2", SECRET)).correct).toBe(false);
+  });
+
+  it("en unir pares, la derecha no comparte identificadores con la izquierda", () => {
+    const match: Question = {
+      id: "m", type: "match", prompt: both(""), explanation: both(""),
+      pairs: [{ id: "1", left: "uno", right: "אחת" }, { id: "2", left: "dos", right: "שתיים" }],
+    };
+    const pub = toPublicQuestion(match, "es", "intento", true, SECRET);
+    if (pub.type !== "match") throw new Error("tipo");
+    const leftIds = pub.left.map((l) => l.id);
+    expect(pub.right.some((r) => leftIds.includes(r.id))).toBe(false);
+    const pairs = Object.fromEntries(pub.left.map((l) => [l.id, pub.right.find((r) => r.text === (l.text === "uno" ? "אחת" : "שתיים"))!.id]));
+    expect(grade(match, fromPublicAnswer(match, { kind: "match", pairs }, "intento", SECRET)).correct).toBe(true);
   });
 
   it("ordenar nunca muestra la oración ya armada", () => {
     const order: Question = { id: "o", type: "order", prompt: both(""), explanation: both(""), answer: "Me llamo Dana" };
     for (const seed of ["a", "b", "c", "d", "e"]) {
-      const pub = toPublicQuestion(order, "es", seed, false);
+      const pub = toPublicQuestion(order, "es", seed, false, SECRET);
       expect(pub.type === "order" && pub.tokens.join(" ")).not.toBe("Me llamo Dana");
     }
   });

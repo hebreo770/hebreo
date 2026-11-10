@@ -8,7 +8,8 @@ import { adminDb } from "@/modules/firebase/admin";
 import { CHALLENGE_XP } from "@/modules/game/progression";
 import { gameCol, getGameState } from "@/modules/game/repository";
 import { logError } from "@/modules/observability/logger";
-import { writeAudit } from "@/modules/users/repository";
+import { getUser, writeAudit } from "@/modules/users/repository";
+import { allowAction } from "@/modules/security/limits";
 import { notifyLater } from "@/modules/notify/service";
 import { BADGES } from "@/modules/game/progression";
 import {
@@ -243,6 +244,7 @@ export async function toggleReactionAction(postId: string): Promise<Result<{ rea
   if (typeof postId !== "string" || !postId || postId.includes("/")) return { ok: false, error: "common.error" };
   const postRef = postsCol().doc(postId);
   const reactionRef = postRef.collection("reactions").doc(member.uid);
+  if (!(await allowAction(member.uid, "reaction"))) return { ok: false, error: "community.errorLimit" };
   try {
     const result = await adminDb().runTransaction(async (tx) => {
       const [post, reaction] = await Promise.all([tx.get(postRef), tx.get(reactionRef)]);
@@ -590,7 +592,7 @@ export async function moderateAction(form: FormData): Promise<void> {
   const { type, targetId, postId, decision } = parsed.data;
   try {
     if (type === "user") {
-      if (decision === "mute" && targetId !== moderator.uid) await setMuted(targetId, MUTE_DAYS);
+      if (decision === "mute" && (await canMute(moderator, targetId))) await setMuted(targetId, MUTE_DAYS);
     } else {
       const ref = type === "post" ? postsCol().doc(targetId) : postId ? postsCol().doc(postId).collection("comments").doc(targetId) : null;
       if (!ref) return;
@@ -606,6 +608,14 @@ export async function moderateAction(form: FormData): Promise<void> {
   refresh();
 }
 
+/** Un profesor solo puede limitar alumnos; un administrador, también a profesores. Nadie limita a un administrador ni a sí mismo. */
+async function canMute(moderator: { uid: string; role: string }, targetUid: string): Promise<boolean> {
+  if (targetUid === moderator.uid) return false;
+  const target = await getUser(targetUid);
+  if (!target || target.role === "admin") return false;
+  return target.role === "student" || moderator.role === "admin";
+}
+
 async function setMuted(uid: string, days: number | null) {
   await membersCol().doc(uid).update(
     days === null
@@ -618,7 +628,8 @@ export async function setMutedAction(form: FormData): Promise<void> {
   const moderator = await requireModerator();
   const uid = String(form.get("uid") ?? "");
   const mode = String(form.get("mode") ?? "");
-  if (!uid || uid.includes("/") || uid === moderator.uid || !["week", "forever", "lift"].includes(mode)) return;
+  if (!uid || uid.includes("/") || !["week", "forever", "lift"].includes(mode)) return;
+  if (!(await canMute(moderator, uid))) return;
   try {
     await setMuted(uid, mode === "lift" ? null : mode === "week" ? MUTE_DAYS : 0);
     await writeAudit({ actorUid: moderator.uid, action: `community.mute.${mode}`, target: uid });

@@ -57,7 +57,7 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
           { href: `/${locale}/panel/curso`, label: t("panel.navLearn"), icon: "book" },
           { href: `/${locale}/panel/juego`, label: t("panel.navCity"), icon: "map" },
           { href: `/${locale}/panel/llamadas`, label: t("panel.navCalls"), icon: "calendar" },
-          { href: `/${locale}/panel/plan`, label: t("panel.navPlan"), icon: "star" },
+          { href: `/${locale}/panel/plan`, label: t("panel.navPlan"), icon: "star", secondary: true },
         ] satisfies PanelLink[])
       : []),
     ...(moderator
@@ -82,7 +82,7 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
     ...(moderator
       ? ([{ href: `/${locale}/panel/moderacion`, label: t("panel.navModeration"), icon: "shield", count: reports }] satisfies PanelLink[])
       : []),
-    { href: `/${locale}/panel/perfil`, label: t("panel.navProfile"), icon: "profile" },
+    { href: `/${locale}/panel/perfil`, label: t("panel.navProfile"), icon: "profile", secondary: true },
   ];
 
   const logout = (
@@ -114,7 +114,17 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
           <Logo locale={locale} name={t("brand.name")} />
           <div className="flex items-center gap-1">
             {bell}
-            <LanguageSwitcher locale={locale} label={t("common.language")} />
+            <Link
+              href={`/${locale}/panel/perfil`}
+              aria-label={t("panel.navProfile")}
+              data-testid="mobile-profile"
+              className="flex size-10 items-center justify-center rounded-full text-ink-soft transition hover:bg-paper-deep hover:text-ink"
+            >
+              <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
+                <path d="M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm-8 9c.6-4.5 4-7 8-7s7.4 2.5 8 7z" fill="currentColor" />
+              </svg>
+            </Link>
+            <LanguageSwitcher locale={locale} label={t("common.language")} compact />
             {logout}
           </div>
         </header>

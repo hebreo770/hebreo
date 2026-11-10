@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE, hasLocale, type Locale } from "@/modules/i18n/config";
 import { getDictionary } from "@/modules/i18n/dictionary";
 import { formatMessage, type Messages } from "@/modules/i18n/format";
 import { logError } from "@/modules/observability/logger";
-import { emailHtml, sendEmail } from "./email";
+import { emailHtml, emailProvider, sendEmail } from "./email";
 import { isNotificationType, mergePrefs, wants, type AppNotification, type NotificationParams, type NotificationType } from "./types";
 
 export const notificationsCol = () => adminDb().collection("notifications");
@@ -51,7 +51,9 @@ export async function notify(uid: string, type: NotificationType, params: Notifi
     if (wants(prefs, type, "inApp")) {
       await notificationsCol().add({ uid, type, params, path, read: false, createdAt: FieldValue.serverTimestamp() });
     }
-    if (wants(prefs, type, "email") && user.email) {
+    // Por correo solo a direcciones verificadas (en la PC se guardan igual en la carpeta de prueba).
+    const canEmail = user.emailVerified === true || emailProvider() === "outbox";
+    if (wants(prefs, type, "email") && user.email && canEmail) {
       const messages = await getDictionary(locale);
       const timeZone = typeof params.tz === "string" ? params.tz : DEFAULT_TZ;
       const { title, body } = renderNotification(messages, locale, type, params, timeZone);

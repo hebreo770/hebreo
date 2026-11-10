@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Rubik, Suez_One } from "next/font/google";
 import "../globals.css";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
+import { siteUrl } from "@/modules/seo/site";
 import { DEFAULT_LOCALE, hasLocale, LOCALE_META } from "@/modules/i18n/config";
 import { getTranslator } from "@/modules/i18n/dictionary";
 
@@ -12,8 +13,17 @@ export const viewport: Viewport = { themeColor: "#fbf4e6" };
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
-  const t = await getTranslator(hasLocale(lang) ? lang : DEFAULT_LOCALE);
-  return { title: `${t("brand.name")} · ${t("brand.tagline")}`, description: t("hero.text") };
+  const locale = hasLocale(lang) ? lang : DEFAULT_LOCALE;
+  const t = await getTranslator(locale);
+  const title = `${t("brand.name")} · ${t("brand.tagline")}`;
+  return {
+    metadataBase: new URL(siteUrl()),
+    title,
+    description: t("hero.text"),
+    // Cada página existe en hebreo y en español: los buscadores muestran la del idioma de cada persona.
+    alternates: { canonical: `/${locale}`, languages: { he: "/he", es: "/es", "x-default": "/he" } },
+    openGraph: { title, description: t("hero.text"), siteName: t("brand.name"), locale: locale === "he" ? "he_IL" : "es_AR", type: "website" },
+  };
 }
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {

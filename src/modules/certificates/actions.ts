@@ -4,13 +4,13 @@ import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { requestLocale, requireRole } from "@/modules/auth/session";
 import { writeAudit } from "@/modules/users/repository";
-import { certificatesCol, issueIfComplete, type CertificateStatus } from "./service";
+import { certificatesCol, issueCertificate, type CertificateStatus } from "./service";
 
-/** El alumno pide su certificado (por ejemplo, si cambió de plan después de terminar el curso). */
-export async function claimCertificateAction(courseId: string): Promise<CertificateStatus> {
+/** El alumno emite su certificado con su nombre completo, que confirma en ese momento. */
+export async function claimCertificateAction(courseId: string, name: string): Promise<CertificateStatus> {
   const student = await requireRole(await requestLocale(), ["student"]);
-  if (typeof courseId !== "string" || !courseId || courseId.includes("/")) return "incomplete";
-  const result = await issueIfComplete(student.uid, courseId);
+  if (typeof courseId !== "string" || !courseId || courseId.includes("/") || typeof name !== "string") return "incomplete";
+  const result = await issueCertificate(student.uid, courseId, name);
   revalidatePath("/[lang]/panel", "layout");
   return result;
 }

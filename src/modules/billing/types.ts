@@ -33,6 +33,8 @@ export interface PlanRequest {
   uid: string;
   userName: string;
   userEmail: string;
+  /** Si el correo no está verificado, conviene confirmar la identidad antes de activar. */
+  emailVerified: boolean;
   planId: string;
   message: string;
   status: "pending" | "approved" | "rejected";

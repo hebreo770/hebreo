@@ -1,7 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportError } from "@/components/reportError";
+
 // Última red de seguridad si falla la estructura general de la página.
-export default function GlobalError({ reset }: { reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
+
   return (
     <html lang="he" dir="rtl">
       <body style={{ fontFamily: "system-ui", textAlign: "center", padding: "4rem 1rem" }}>

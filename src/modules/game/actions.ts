@@ -11,6 +11,7 @@ import { recordLlm, reserve } from "@/modules/ai/usage";
 import { entitlementsFor } from "@/modules/billing/repository";
 import { missionAllowed } from "@/modules/billing/rules";
 import { notifyLater } from "@/modules/notify/service";
+import { allowAction } from "@/modules/security/limits";
 import { BADGES } from "./progression";
 import { evaluateTurn, missionScore, simplify, type RunContext } from "./engine";
 import { WORLD } from "./places";
@@ -65,6 +66,7 @@ export async function startMissionAction(missionId: string): Promise<RunStart> {
   if (!missionAvailable(mission, state, missions)) return { ok: false, error: "game.locked" };
   // La historia completa es de los planes pagos; el gratuito tiene los primeros días.
   if (!missionAllowed(mission.day, (await entitlementsFor(user)).limits)) return { ok: false, error: "game.planLocked" };
+  if (!(await allowAction(user.uid, "mission"))) return { ok: false, error: "common.tooMany" };
 
   const ref = runsCol().doc();
   await ref.set({

@@ -1,7 +1,7 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import { after } from "next/server";
-import { issueIfComplete } from "@/modules/certificates/service";
+import { notifyIfReady } from "@/modules/certificates/service";
 import { notify } from "@/modules/notify/service";
 import { logError } from "@/modules/observability/logger";
 import { getUser, type AppUser } from "@/modules/users/repository";
@@ -78,7 +78,7 @@ export async function markCompletedIfDone(uid: string, lessonId: string) {
   const progress = (await getProgressMap(uid, courseId)).get(lessonId) ?? null;
   if (lessonCompleted(tree.course, lesson, progress)) {
     await ref.update({ completedAt: FieldValue.serverTimestamp() });
-    // Después de responder: avisar si se abrió una semana y emitir el certificado si terminó el curso.
+    // Después de responder: avisar si se abrió una semana y avisar que ya puede emitir el certificado.
     after(() => afterLessonCompleted(uid, courseId, lesson.weekId).catch((error) => logError("academy.afterLesson", error)));
   }
 }
@@ -93,5 +93,5 @@ async function afterLessonCompleted(uid: string, courseId: string, weekId: strin
   if (index >= 0 && access.weeks[index].completed && next?.unlocked && !next.lessons.some((l) => l.progress)) {
     await notify(uid, "week_unlocked", { week_es: next.week.title.es, week_he: next.week.title.he }, `/panel/curso/${courseId}`);
   }
-  if (access.completedLessons === access.totalLessons) await issueIfComplete(uid, courseId);
+  if (access.completedLessons === access.totalLessons) await notifyIfReady(uid, courseId);
 }

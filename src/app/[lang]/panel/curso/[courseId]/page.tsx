@@ -44,7 +44,17 @@ export default async function CoursePage({ params }: PageProps<"/[lang]/panel/cu
           {certificate ? (
             <Link href={`/${locale}/certificado/${certificate.code}`} className="btn bg-sun text-ink hover:bg-paper">{t("certificate.see")}</Link>
           ) : canCertify ? (
-            <ClaimButton courseId={courseId} label={t("certificate.claim")} errorText={t("certificate.claimError")} />
+            <ClaimButton
+              courseId={courseId}
+              defaultName={user.displayName}
+              labels={{
+                name: t("certificate.nameLabel"),
+                help: t("certificate.nameHelp"),
+                submit: t("certificate.claim"),
+                error: t("certificate.claimError"),
+                nameError: t("certificate.nameError"),
+              }}
+            />
           ) : (
             <Link href={`/${locale}/panel/plan`} className="btn bg-sun text-ink hover:bg-paper">{t("plan.seePlans")}</Link>
           )}

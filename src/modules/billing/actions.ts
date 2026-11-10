@@ -69,6 +69,7 @@ export async function requestPlanAction(prev: BillingState, form: FormData): Pro
       uid: student.uid,
       userName: student.displayName,
       userEmail: student.email,
+      emailVerified: student.emailVerified,
       planId: plan.id,
       message: parsed.data.message ?? "",
       status: "pending",

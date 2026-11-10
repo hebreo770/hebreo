@@ -131,17 +131,20 @@ test("certificado: al terminar el curso con un plan que lo incluye, se emite y s
     await expect(page.getByText("¡Aprobaste!")).toBeVisible();
   }
 
-  // El certificado se emite solo al completar la última lección.
+  // Al terminar llega el aviso; el certificado se emite cuando confirma su nombre completo.
+  // El aviso se crea justo después de responder: se recarga hasta que aparece.
+  await expect(async () => {
+    await page.goto("/es/panel/avisos");
+    await expect(page.getByTestId("notification").filter({ hasText: "Ya podés emitir tu certificado" })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await page.goto("/es/panel/curso/a1-primeros-pasos");
   const block = page.getByTestId("course-certificate");
   await expect(block).toContainText("¡Terminaste el curso!");
-  await expect(async () => {
-    await page.reload();
-    await expect(block.getByRole("link", { name: "Ver mi certificado" })).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  await block.getByLabel("Tu nombre completo").fill("Graduada Feliz Cohen");
+  await block.getByRole("button", { name: "Obtener mi certificado" }).click();
   await block.getByRole("link", { name: "Ver mi certificado" }).click();
   await expect(page).toHaveURL(/\/es\/certificado\/[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{2}$/);
-  await expect(page.getByTestId("certificate-name")).toHaveText("Graduada Feliz");
+  await expect(page.getByTestId("certificate-name")).toHaveText("Graduada Feliz Cohen");
   await expect(page.getByTestId("certificate")).toContainText("Nivel A1");
   await expect(page.getByTestId("certificate")).toContainText("No es un título oficial");
   const url = page.url();

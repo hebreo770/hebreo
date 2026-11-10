@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
+import { reportError } from "@/components/reportError";
 
 // Se escribe aparte porque esta pantalla debe funcionar aunque falle la base de textos.
 const TEXT = {
@@ -15,6 +16,7 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
 
   useEffect(() => {
     console.error(error);
+    reportError(error);
   }, [error]);
 
   return (

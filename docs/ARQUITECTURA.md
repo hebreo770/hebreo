@@ -148,3 +148,15 @@ Los textos originales están en `src/modules/i18n/messages/`. Lo editado desde e
 - **Avisos:** `notify()` crea el aviso en el sitio y manda el correo según las preferencias de cada persona. Se ejecuta después de responder (`after`), así nunca demora ni hace fallar la acción. Los correos usan Resend; sin dominio se guardan en `.media/outbox`.
 - **Tareas diarias:** `/api/cron/diario`, que Vercel Cron llama una vez por día con `CRON_SECRET` (ver `vercel.json`). Manda recordatorios de llamadas, avisa planes por vencer, da de baja los vencidos y recuerda practicar a quien no entra hace 3 días. Cada aviso se marca para no repetirse.
 - **Certificados:** se emiten solos al completar el curso, si el plan los incluye; si no, el alumno los pide después desde el curso. El código es aleatorio (10 caracteres sin letras que se confundan) y la página `/certificado/[código]` es pública para verificarlo. El administrador puede anularlos. Aclaran que no son un título oficial.
+## Lanzamiento: seguridad y privacidad
+
+- **Cabeceras de seguridad** (`next.config.ts`): política de contenido que solo permite los servicios que la academia usa (Firebase, R2), sin marcos de otros sitios, micrófono solo para la propia academia y HTTPS obligatorio. Se probó con la versión compilada: la ciudad, el inicio de sesión y los videos funcionan.
+- **Evaluaciones:** el navegador recibe códigos firmados en lugar de los identificadores de las opciones, distintos en cada intento (`opaqueId` en `public-quiz.ts`, con `APP_SECRET`). El servidor los traduce al corregir. Antes la opción correcta se podía deducir mirando el código de la página.
+- **Límites contra el abuso:** además de los de la comunidad, `src/modules/security/limits.ts` limita intentos de evaluación, misiones nuevas, aplausos, reenvíos de verificación y reportes de errores del navegador. Los avisos del reproductor de video muy seguidos no escriben en la base.
+- **Correo verificado:** al registrarse se manda un enlace de verificación (con el diseño de la academia, vía Resend). Los avisos por correo solo van a direcciones verificadas, y en los pedidos de plan se marca si el correo no está verificado.
+- **Certificados:** el alumno confirma su nombre completo al emitirlo; ese nombre no cambia después.
+- **Moderación:** un profesor solo puede limitar alumnos; nadie puede limitar a un administrador.
+- **Privacidad:** desde Mi perfil se descargan todos los datos (`/api/mis-datos`) y se borra la cuenta (`deleteUserData`): perfil, progreso, juego, comunidad, mensajes, llamadas, plan, avisos y certificados. Quedan el registro de auditoría y los totales anónimos de uso.
+- **Legal:** `/terminos`, `/privacidad` y `/creditos`, con el aviso de borrador hasta la revisión de un abogado. El registro pide aceptarlos y guarda la versión aceptada.
+- **Errores del navegador:** se registran en `errorLogs` vía `/api/errores` (sin datos personales y con límite).
+- **Dependencias:** `npm audit` sin avisos en el servidor. Quedan avisos altos en la parte de base de datos del paquete `firebase` para el navegador, que el sitio no usa (solo la prueba de reglas).

@@ -2,7 +2,7 @@
 
 Academia de español para hebreohablantes: cursos, juego, personajes con IA, comunidad y profesor real.
 
-**Estado actual: Etapa 7, negocio.** Además de las cuentas, los roles, los dos idiomas y la página pública, ya funcionan:
+**Estado actual: Etapa 8, lista para lanzar.** Además de las cuentas, los roles, los dos idiomas y la página pública, ya funcionan:
 
 - Cursos organizados por nivel, semana y lección.
 - Videos protegidos que se suben desde el panel.
@@ -133,6 +133,8 @@ La voz Daniela usa un conjunto de datos con licencia CC BY-SA 4.0 (openslr.org/6
 | `npm run contenido:a1 -- --produccion` | Carga el curso A1 inicial en la base real, si no existe |
 
 ## Publicar en Vercel y Firebase
+
+La guía completa, paso a paso y con todas las variables, está en [docs/LANZAMIENTO.md](docs/LANZAMIENTO.md). Abajo, el detalle de cada servicio.
 
 Todos estos servicios tienen plan gratuito y no piden tarjeta. **Vercel Hobby no permite uso comercial:** cuando empieces a cobrar hay que pasar a Pro o cambiar de hosting.
 

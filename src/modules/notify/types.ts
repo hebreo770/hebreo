@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = {
   week_unlocked: "learning",
   practice_reminder: "learning",
   badge_earned: "achievements",
+  certificate_ready: "achievements",
   certificate_issued: "achievements",
   request_received: "community",
   request_accepted: "community",

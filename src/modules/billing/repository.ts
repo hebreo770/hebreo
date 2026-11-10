@@ -107,6 +107,7 @@ function toRequest(snap: DocumentSnapshot): PlanRequest | null {
     uid: d.uid,
     userName: String(d.userName ?? ""),
     userEmail: String(d.userEmail ?? ""),
+    emailVerified: d.emailVerified === true,
     planId: d.planId,
     message: String(d.message ?? ""),
     status: d.status === "approved" || d.status === "rejected" ? d.status : "pending",

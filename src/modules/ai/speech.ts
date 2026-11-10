@@ -64,7 +64,8 @@ export async function synthesize(text: string): Promise<Buffer> {
 
   await mkdir(TTS_DIR, { recursive: true });
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(process.env.PIPER_EXE ?? "piper", ["--model", voice, "--output_file", file], { windowsHide: true });
+    // Piper solo existe en la PC: que la publicación no intente empaquetar el proyecto entero por esta línea.
+    const child = spawn(/*turbopackIgnore: true*/ process.env.PIPER_EXE ?? "piper", ["--model", voice, "--output_file", file], { windowsHide: true });
     const timer = setTimeout(() => child.kill(), 15_000);
     child.on("error", reject);
     child.on("exit", (code) => {

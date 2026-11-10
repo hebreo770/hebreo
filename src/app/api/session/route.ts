@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { panelPath, safeNextPath } from "@/modules/auth/roles";
 import { SESSION_COOKIE, SESSION_MAX_AGE_MS } from "@/modules/auth/session";
@@ -6,12 +6,14 @@ import { adminAuth } from "@/modules/firebase/admin";
 import { DEFAULT_LOCALE, LOCALES } from "@/modules/i18n/config";
 import { logError } from "@/modules/observability/logger";
 import { ensureUser } from "@/modules/users/repository";
+import { sendVerificationEmail } from "@/modules/users/verification";
 
 const bodySchema = z.object({
   idToken: z.string().min(1).max(5000),
   displayName: z.string().trim().min(1).max(60).optional(),
   locale: z.enum(LOCALES).optional(),
   next: z.string().max(200).optional(),
+  acceptedTerms: z.string().max(40).optional(),
 });
 
 const MAX_TOKEN_AGE_SECONDS = 5 * 60;
@@ -27,7 +29,7 @@ export async function POST(request: NextRequest) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  const { idToken, displayName, locale, next } = parsed.data;
+  const { idToken, displayName, locale, next, acceptedTerms } = parsed.data;
 
   let decoded;
   try {
@@ -40,12 +42,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const user = await ensureUser({
+    const { user, created } = await ensureUser({
       uid: decoded.uid,
       email: decoded.email,
       displayName: displayName ?? decoded.email.split("@")[0],
       locale: locale ?? DEFAULT_LOCALE,
+      acceptedTerms,
+      emailVerified: decoded.email_verified === true,
     });
+    // Cuenta nueva: se manda el enlace para verificar el correo (después de responder).
+    if (created && !user.emailVerified) after(() => sendVerificationEmail(user.uid));
     if (user.status !== "active") return NextResponse.json({ error: "blocked" }, { status: 403 });
 
     const sessionCookie = await adminAuth().createSessionCookie(idToken, {

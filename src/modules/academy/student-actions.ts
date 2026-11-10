@@ -7,7 +7,8 @@ import { adminDb } from "@/modules/firebase/admin";
 import { signedReadUrl } from "@/modules/media/storage";
 import { logError } from "@/modules/observability/logger";
 import { correctAnswerText, grade, percent, type Answer } from "./grading";
-import { seededShuffle, toPublicQuestion, type PublicQuestion } from "./public-quiz";
+import { allowAction } from "@/modules/security/limits";
+import { fromPublicAnswer, seededShuffle, toPublicQuestion, type PublicQuestion } from "./public-quiz";
 import { attemptsCol, getVideo, progressCol, progressId } from "./repository";
 import { isStaff, lessonAccessFor, markCompletedIfDone, refreshUserStats } from "./service";
 import { WATCH_THRESHOLD, type Question } from "./types";
@@ -82,6 +83,8 @@ export async function recordWatch(input: z.infer<typeof watchSchema>): Promise<{
       if (!data || !(data.lastBeatAt instanceof Timestamp)) return null;
       const duration = Number(data.durationSec) || 0;
       const elapsed = (Date.now() - data.lastBeatAt.toMillis()) / 1000;
+      // El reproductor avisa cada 15 segundos (y al terminar): ráfagas de avisos seguidos no escriben nada.
+      if (elapsed < 1) return { videoDone: !!data.videoDone, watchedSec: data.watchedSec ?? 0, justFinished: false };
       const credit = Math.max(0, Math.min(playedSec, elapsed + 3));
       const watchedSec = Math.min(duration, (data.watchedSec ?? 0) + credit);
       const wasDone = !!data.videoDone;
@@ -170,6 +173,7 @@ export async function startQuiz(lessonId: string): Promise<QuizSession> {
   if (quiz.maxAttempts > 0 && used >= quiz.maxAttempts && !isStaff(user)) {
     return { ok: false, error: "quiz.noAttempts" };
   }
+  if (!(await allowAction(user.uid, "quiz"))) return { ok: false, error: "common.tooMany" };
 
   const ref = attemptsCol().doc();
   const order = quiz.shuffle ? seededShuffle(quiz.questions.map((q) => q.id), ref.id) : quiz.questions.map((q) => q.id);
@@ -284,8 +288,10 @@ export async function answerQuestion(
       const left = remaining(data.startedAt, quiz.timeLimitSec);
       if (left !== null && left + GRACE_SEC <= 0) return "timeout" as const;
       if (data.answers?.[questionId]) return "repeated" as const;
-      const result = grade(question, parsedAnswer.data);
-      tx.update(attempt.ref, { [`answers.${questionId}`]: { ...result, answer: parsedAnswer.data } });
+      // El navegador manda códigos; se traducen a las opciones reales antes de corregir.
+      const real = fromPublicAnswer(question, parsedAnswer.data, attempt.ref.id);
+      const result = grade(question, real);
+      tx.update(attempt.ref, { [`answers.${questionId}`]: { ...result, answer: real } });
       return result;
     });
     if (outcome === "finished" || outcome === "timeout") return { ok: false, error: "quiz.timeUp" };

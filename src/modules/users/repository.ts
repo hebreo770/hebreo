@@ -13,6 +13,8 @@ export interface AppUser {
   role: Role;
   status: UserStatus;
   locale: Locale;
+  /** El correo fue verificado con el enlace que le mandamos. */
+  emailVerified: boolean;
   createdAt: string | null;
   /** Resumen de aprendizaje que se actualiza al terminar videos y evaluaciones. */
   stats: { completedLessons: number; quizAverage: number | null; lastActivityAt: string | null } | null;
@@ -32,6 +34,7 @@ function toUser(snap: DocumentSnapshot): AppUser | null {
     role: data.role,
     status: data.status === "blocked" ? "blocked" : "active",
     locale: hasLocale(data.locale) ? data.locale : DEFAULT_LOCALE,
+    emailVerified: data.emailVerified === true,
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null,
     stats: data.stats
       ? {
@@ -54,10 +57,15 @@ export async function ensureUser(input: {
   email: string;
   displayName: string;
   locale: Locale;
-}): Promise<AppUser> {
+  /** Versión de términos y privacidad aceptada al registrarse. */
+  acceptedTerms?: string;
+  emailVerified?: boolean;
+}): Promise<{ user: AppUser; created: boolean }> {
   const ref = users().doc(input.uid);
+  let created = false;
   try {
     await ref.create({
+      ...(input.acceptedTerms ? { termsVersion: input.acceptedTerms, termsAcceptedAt: FieldValue.serverTimestamp() } : {}),
       email: input.email,
       emailLower: input.email.toLowerCase(),
       displayName: input.displayName,
@@ -65,14 +73,29 @@ export async function ensureUser(input: {
       role: "student" satisfies Role,
       status: "active" satisfies UserStatus,
       locale: input.locale,
+      emailVerified: input.emailVerified === true,
       createdAt: FieldValue.serverTimestamp(),
     });
+    created = true;
   } catch (error) {
     if ((error as { code?: number }).code !== ALREADY_EXISTS) throw error;
   }
-  const user = toUser(await ref.get());
+  let user = toUser(await ref.get());
   if (!user) throw new Error("Perfil de usuario inválido");
-  return user;
+  // Si verificó el correo desde la última vez, se actualiza.
+  if (input.emailVerified !== undefined && input.emailVerified !== user.emailVerified) {
+    await ref.update({ emailVerified: input.emailVerified });
+    user = { ...user, emailVerified: input.emailVerified };
+  }
+  return { user, created };
+}
+
+/** Sincroniza la verificación del correo con Firebase (por ejemplo, después de tocar el enlace). */
+export async function syncEmailVerified(user: AppUser): Promise<boolean> {
+  if (user.emailVerified) return true;
+  const verified = (await adminAuth().getUser(user.uid)).emailVerified;
+  if (verified) await users().doc(user.uid).update({ emailVerified: true });
+  return verified;
 }
 
 export async function updateProfile(uid: string, changes: { displayName: string; locale: Locale }) {

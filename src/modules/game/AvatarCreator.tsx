@@ -11,12 +11,13 @@ function Swatches<T extends string>(props: { legend: string; values: readonly T[
     <fieldset>
       <legend className="field-label">{props.legend}</legend>
       <div className="flex flex-wrap gap-2">
-        {props.values.map((value) => (
+        {props.values.map((value, index) => (
           <button
             key={value}
             type="button"
             aria-pressed={props.value === value}
-            aria-label={props.label ? props.label(value) : value}
+            // Los colores se nombran «Opción 1, 2...» para los lectores de pantalla, no con su código.
+            aria-label={props.label ? props.label(value) : `${props.legend} ${index + 1}`}
             onClick={() => props.onChange(value)}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-full border-[3px] px-3 text-sm font-semibold transition ${
               props.value === value ? "border-ink" : "border-transparent"

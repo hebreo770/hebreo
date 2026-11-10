@@ -13,6 +13,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { AUTH_EMULATOR_URL, clientAuth, firebaseProjectId, usingEmulators } from "@/modules/firebase/client";
 import { LOCALES, LOCALE_META, type Locale } from "@/modules/i18n/config";
 import type { Messages } from "@/modules/i18n/format";
+import { LEGAL_VERSION } from "@/modules/legal/version";
 
 interface FormProps {
   locale: Locale;
@@ -40,7 +41,7 @@ function errorKey(error: unknown): string {
 /** Crea la sesión del servidor y devuelve a dónde debe ir el usuario. */
 async function openSession(
   user: User,
-  extra: { displayName?: string; locale?: Locale; next?: string },
+  extra: { displayName?: string; locale?: Locale; next?: string; acceptedTerms?: string },
 ): Promise<string> {
   const idToken = await user.getIdToken();
   const response = await fetch("/api/session", {
@@ -114,13 +115,14 @@ export function SignupForm({ locale, messages: m }: FormProps) {
 
     if (displayName.length < 2) return setError(m["auth.errorNameRequired"]);
     if (password.length < 8) return setError(m["auth.errorWeakPassword"]);
+    if (data.get("terms") !== "on") return setError(m["auth.errorTerms"]);
 
     setBusy(true);
     setError(null);
     try {
       const auth = clientAuth();
       const credential = await createUserWithEmailAndPassword(auth, email, password);
-      window.location.assign(await openSession(credential.user, { displayName, locale: preferred }));
+      window.location.assign(await openSession(credential.user, { displayName, locale: preferred, acceptedTerms: LEGAL_VERSION }));
     } catch (failure) {
       setError(m[errorKey(failure)]);
       setBusy(false);
@@ -143,6 +145,15 @@ export function SignupForm({ locale, messages: m }: FormProps) {
           ))}
         </div>
       </fieldset>
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="terms" required className="mt-0.5 size-5 shrink-0 accent-sea" />
+        <span>
+          {m["auth.acceptTermsBefore"]}{" "}
+          <a href={`/${locale}/terminos`} target="_blank" className="font-semibold text-sea underline underline-offset-2">{m["auth.terms"]}</a>{" "}
+          {m["auth.acceptTermsAnd"]}{" "}
+          <a href={`/${locale}/privacidad`} target="_blank" className="font-semibold text-sea underline underline-offset-2">{m["auth.privacy"]}</a>.
+        </span>
+      </label>
     </FormShell>
   );
 }

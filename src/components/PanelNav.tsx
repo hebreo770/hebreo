@@ -12,6 +12,8 @@ export interface PanelLink {
   exact?: boolean;
   /** Avisos pendientes (invitaciones, mensajes o reportes). */
   count?: number;
+  /** En el celular no va en la barra de abajo (se llega desde el ícono de perfil de arriba). */
+  secondary?: boolean;
 }
 
 function Count({ n, corner }: { n?: number; corner?: boolean }) {
@@ -87,7 +89,7 @@ export function PanelNav({ links, variant }: { links: PanelLink[]; variant: "sid
   return (
     // Con muchas secciones (administración), la barra se desliza de costado en vez de apretarse.
     <ul className="flex overflow-x-auto">
-      {links.map((link) => (
+      {links.filter((link) => !link.secondary).map((link) => (
         <li key={link.href} className="min-w-[4.5rem] flex-1">
           <Link
             href={link.href}

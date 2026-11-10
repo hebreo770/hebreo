@@ -14,9 +14,10 @@ const steps = [1, 2, 3, 4, 5] as const;
 const levels = ["a1", "a2", "b1", "b2", "c1"] as const;
 const faqs = [1, 2, 3, 4, 5, 6] as const;
 
-export default async function HomePage({ params }: PageProps<"/[lang]">) {
+export default async function HomePage({ params, searchParams }: PageProps<"/[lang]">) {
   const locale = await localeFrom(params);
   const t = await getTranslator(locale);
+  const accountDeleted = (await searchParams).cuenta === "eliminada";
   const hasSession = (await cookies()).has("session");
   const signupHref = hasSession ? `/${locale}/panel` : `/${locale}/registro`;
   const signupLabel = hasSession ? t("nav.panel") : t("hero.cta");
@@ -54,6 +55,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </header>
 
       <main className="flex-1 overflow-x-clip pb-20 sm:pb-0">
+        {accountDeleted && (
+          <p role="status" className="mx-auto mt-4 max-w-6xl rounded-xl bg-sea/10 p-4 font-medium text-sea-deep" data-testid="account-deleted">
+            {t("profile.deletedNotice")}
+          </p>
+        )}
         {/* Portada */}
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 md:grid-cols-[1.05fr_1fr] md:pt-16 md:pb-24">
           <div className="animate-fade-up">
@@ -249,6 +255,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <footer className="border-t border-line py-6 pb-24 text-center text-sm text-ink-soft sm:pb-6">
         <p>{t("brand.name")} · {t("brand.tagline")}</p>
         <p className="mt-1">{t("footer.note")}</p>
+        <nav className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1" aria-label={t("legal.footerLabel")}>
+          <Link href={`/${locale}/terminos`} className="underline-offset-4 hover:underline">{t("auth.terms")}</Link>
+          <Link href={`/${locale}/privacidad`} className="underline-offset-4 hover:underline">{t("auth.privacy")}</Link>
+          <Link href={`/${locale}/creditos`} className="underline-offset-4 hover:underline">{t("legal.credits")}</Link>
+        </nav>
       </footer>
 
       {/* Acceso permanente en el celular, al alcance del pulgar */}

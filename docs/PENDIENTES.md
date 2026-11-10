@@ -3,10 +3,11 @@
 ## Antes de abrir al público
 
 - [ ] Un hablante nativo debe revisar todos los textos en hebreo, incluido el curso A1 (`scripts/content/a1.ts`) y las misiones (`scripts/content/missions.ts`).
-- [ ] Un abogado debe redactar o revisar los términos y la política de privacidad. Todavía no existen y el registro aún no los solicita.
+- [ ] Un abogado debe revisar los términos y la política de privacidad (hay un borrador real en el sitio, con aviso visible). Después, cambiar `LEGAL_REVIEWED` a `true`.
 - [ ] Elegir el nombre definitivo y comprobar que esté disponible.
 - [ ] Crear el proyecto real de Firebase, la cuenta de Cloudflare R2 y publicar en Vercel (ver README).
-- [ ] Revisar `npm audit`: la instalación informó avisos de dependencias.
+- [ ] Seguir la guía `docs/LANZAMIENTO.md` (Firebase, R2, Vercel, dominio y Resend).
+- [ ] Protección por conexión (IP) contra ataques masivos: el firewall de Vercel Pro o Cloudflare delante del sitio. Hoy hay límites por persona.
 - [ ] Grabar los videos de la Semana 1: 5 minutos o menos, en 720p.
 
 ## Pedidos del proyecto que dependen de etapas futuras
@@ -27,7 +28,6 @@
 | Opiniones de alumnos | No se muestran porque aún no hay opiniones reales | Al tener alumnos |
 | Video de presentación | Hay una animación ilustrada | Cuando grabes uno |
 | Presentación del profesor | Texto general, sin datos personales | Cuando definas quién enseña |
-| Errores del navegador en el registro | Solo se guardan los del servidor | 8 |
 | Copias automáticas | Copia manual con `npm run backup` | Al pasar a un plan pago |
 | Eventos de la comunidad sin profesor | Los encuentros grupales con el profesor ya funcionan | Fase B |
 | Misiones grupales | Pendiente: necesitan conexión en tiempo real entre jugadores | Fase B |

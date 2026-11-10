@@ -23,6 +23,7 @@ export async function signup(page: Page, name: string, email: string, password =
   await page.locator("#name").fill(name);
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
+  await page.locator('input[name="terms"]').check();
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
 }
 

@@ -42,7 +42,10 @@ export default async function AdminPlansPage({ params }: PageProps<"/[lang]/pane
               return (
                 <li key={r.id} className="card flex flex-wrap items-end gap-4 bg-white p-4" data-testid="plan-request">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{r.userName} <span className="font-normal text-ink-soft" dir="ltr">{r.userEmail}</span></p>
+                    <p className="font-semibold">
+                      {r.userName} <span className="font-normal text-ink-soft" dir="ltr">{r.userEmail}</span>
+                      {!r.emailVerified && <span className="ms-2 badge bg-sun/30 text-ink">{t("plan.emailUnverified")}</span>}
+                    </p>
                     <p>{planName(r.planId)}{plan ? ` · ${priceLabel(t, plan, locale)}` : ""}</p>
                     {r.message && <p dir="auto" className="text-sm text-ink-soft">«{r.message}»</p>}
                     {r.createdAt && <p className="text-xs text-ink-soft">{dateFormat.format(new Date(r.createdAt))}</p>}

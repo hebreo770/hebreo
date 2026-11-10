@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { aiProvider } from "@/modules/ai/llm";
 import { LIMITS, usageToday } from "@/modules/ai/usage";
+import { configChecks } from "@/modules/admin/config-status";
 import { requireRole } from "@/modules/auth/session";
+import type { MessageKey } from "@/modules/i18n/messages";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import { localeFrom } from "@/modules/i18n/params";
 import { countUsers, latestErrors } from "@/modules/users/repository";
@@ -77,6 +79,32 @@ export default async function AdminPanel({ params }: PageProps<"/[lang]/panel/ad
             </p>
           </>
         )}
+      </section>
+
+      <section className="card mt-8 bg-white p-5" data-testid="config-status">
+        <h2 className="font-display text-2xl">{t("config.title")}</h2>
+        <p className="mt-1 text-ink-soft">{t("config.text")}</p>
+        <ul className="mt-4 divide-y divide-line">
+          {configChecks().map((check) => (
+            <li key={check.key} className="flex items-start gap-3 py-2">
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                  check.level === "ok" ? "bg-sea/15 text-sea-deep" : check.level === "warning" ? "bg-sun/30 text-ink" : "bg-stamp/15 text-stamp-deep"
+                }`}
+              >
+                {check.level === "ok" ? "✓" : check.level === "warning" ? "!" : "✗"}
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold">
+                  {t(`config.${check.key}` as MessageKey)}
+                  <span className="sr-only"> · {t(`config.level_${check.level}` as MessageKey)}</span>
+                </span>
+                {check.level !== "ok" && <span className="text-sm text-ink-soft">{t(`config.${check.key}Help` as MessageKey)}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="mt-8">
