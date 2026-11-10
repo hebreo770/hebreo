@@ -1,0 +1,52 @@
+{
+  "name": "academia-espanol",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "local": "concurrently --kill-others-on-fail -n firebase,web,datos -c blue,green,yellow \"npm:emulators\" \"npm:dev\" \"npm:seed:wait\"",
+    "emulators": "firebase emulators:start --project demo-academia",
+    "seed": "tsx scripts/seed-dev.ts",
+    "seed:wait": "wait-on -t 180000 tcp:127.0.0.1:8080 tcp:127.0.0.1:9099 && npm run seed",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "firebase emulators:exec --project demo-academia \"playwright test\"",
+    "test:all": "npm run typecheck && npm run lint && firebase emulators:exec --project demo-academia \"vitest run && playwright test\"",
+    "admin:crear": "tsx scripts/make-admin.ts",
+    "backup": "tsx scripts/backup.ts",
+    "contenido:a1": "tsx scripts/load-content.ts",
+    "ia": "node scripts/ia-local.mjs",
+    "local:ia": "concurrently --kill-others-on-fail -n ia,firebase,web,datos -c magenta,blue,green,yellow \"npm:ia\" \"npm:emulators\" \"npm:dev\" \"npm:seed:wait\"",
+    "ia:evaluar": "tsx scripts/ai-eval.ts"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20",
+    "firebase": "^13.2.0",
+    "firebase-admin": "^14.5.0",
+    "next": "16.4.6",
+    "phaser": "^4.2.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "concurrently": "^10.0.7",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "firebase-tools": "^15.35.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.0",
+    "wait-on": "^9.5.1"
+  }
+}

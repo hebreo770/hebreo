@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/* Identidad "pasaporte": papel cálido, tinta azul, sellos rojos, sol y mar. */
+@theme {
+  --color-paper: #fbf4e6;
+  --color-paper-deep: #f2e6cf;
+  --color-line: #dfd0b4;
+  --color-ink: #15233f;
+  --color-ink-soft: #4b5772;
+  --color-stamp: #c33a22;
+  --color-stamp-deep: #9c2c18;
+  --color-sun: #f5b62e;
+  --color-sea: #0f7a74;
+  --color-sea-deep: #0a5855;
+
+  --font-sans: var(--font-rubik), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-suez), var(--font-rubik), serif;
+
+  --shadow-card: 0 1px 0 rgb(21 35 63 / 0.06), 0 12px 28px -18px rgb(21 35 63 / 0.35);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sea);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-stamp text-white hover:bg-stamp-deep;
+  }
+  .btn-ghost {
+    @apply border-2 border-ink/15 bg-transparent text-ink hover:border-ink/40;
+  }
+  .btn-small {
+    @apply min-h-10 rounded-lg px-3 text-sm;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-white/70 shadow-card;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold;
+  }
+  .field-input {
+    @apply min-h-12 w-full rounded-xl border-2 border-line bg-white px-3.5 text-base outline-none transition focus:border-sea;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full border border-ink/15 px-2.5 py-0.5 text-xs font-semibold text-ink-soft;
+  }
+  .stamp {
+    @apply inline-flex items-center rounded-md border-[3px] border-stamp px-2.5 py-1 font-display text-sm whitespace-nowrap text-stamp;
+    transform: rotate(var(--tilt, -6deg));
+  }
+  .section-title {
+    @apply font-display text-3xl leading-tight text-balance md:text-5xl;
+  }
+  .perforated {
+    background-image: radial-gradient(circle at center, var(--color-line) 2px, transparent 2.5px);
+    background-size: 12px 6px;
+    background-repeat: repeat-x;
+  }
+}
+
+/* Animaciones suaves. Quien pide menos movimiento en su sistema no las ve. */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes stamp-in {
+  0% { opacity: 0; transform: rotate(var(--tilt, -6deg)) scale(1.8); }
+  70% { opacity: 1; transform: rotate(var(--tilt, -6deg)) scale(0.94); }
+  100% { opacity: 1; transform: rotate(var(--tilt, -6deg)) scale(1); }
+}
+@keyframes bus-drive {
+  from { transform: translateX(-130px); }
+  to { transform: translateX(520px); }
+}
+@keyframes sun-breathe {
+  50% { transform: scale(1.07); }
+}
+@keyframes route-flow {
+  to { stroke-dashoffset: -48; }
+}
+
+.animate-fade-up { animation: fade-up 0.6s ease-out both; }
+.animate-stamp-in { animation: stamp-in 0.45s cubic-bezier(0.3, 1.2, 0.6, 1) both; }
+.bus-drive { animation: bus-drive 14s linear infinite; }
+.sun-breathe { animation: sun-breathe 5s ease-in-out infinite; transform-origin: 390px 62px; }
+.route-flow { animation: route-flow 2.4s linear infinite; }
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .bus-drive { animation: none; }
+}
