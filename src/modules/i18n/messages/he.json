@@ -1126,7 +1126,7 @@
   "config.secret": "המפתח הסודי של האתר",
   "config.secretHelp": "APP_SECRET: משפט ארוך וייחודי (לפחות 16 תווים). מגן על המבחנים ועל הקבצים החתומים.",
   "config.videos": "סרטונים (Cloudflare R2)",
-  "config.videosHelp": "MEDIA_STORAGE=r2 וארבעת המשתנים R2_*. בלי זה, באתר המפורסם אי אפשר להעלות או לצפות בסרטונים.",
+  "config.videosHelp": "MEDIA_STORAGE=b2 עם B2_REGION, B2_BUCKET, B2_KEY_ID ו-B2_APPLICATION_KEY (או MEDIA_STORAGE=r2 עם ארבעת משתני R2_*). בלי זה, באתר המפורסם אי אפשר להעלות או לצפות בסרטונים.",
   "config.email": "מיילים של התראות (Resend)",
   "config.emailHelp": "EMAIL_PROVIDER=resend, RESEND_API_KEY ו-EMAIL_FROM עם הדומיין שלכם. בלי זה, ההתראות מגיעות רק לאתר.",
   "config.appUrl": "כתובת האתר",

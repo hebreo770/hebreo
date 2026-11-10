@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LOCAL_MEDIA_DIR, verifyLocalSignature } from "@/modules/media/storage";
 
 // Imita a R2 en tu PC: solo responde a direcciones firmadas y vigentes.
-// En publicación no se usa (MEDIA_STORAGE=r2): solo responde con el simulador local.
+// En publicación no se usa (MEDIA_STORAGE=b2 o r2): solo responde con el simulador local.
 
 const enabled = () => (process.env.MEDIA_STORAGE ?? "local") === "local" && !!process.env.FIRESTORE_EMULATOR_HOST;
 

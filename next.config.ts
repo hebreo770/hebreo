@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 const usesEmulators = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true";
-/** Videos y miniaturas en Cloudflare R2 (enlaces firmados). */
-const R2 = "https://*.r2.cloudflarestorage.com";
+/** Videos y miniaturas en Backblaze B2 o Cloudflare R2 (enlaces firmados). */
+const R2 = "https://*.r2.cloudflarestorage.com https://*.backblazeb2.com";
 
 /**
  * Política de seguridad del contenido: el navegador solo carga scripts, estilos, videos y
@@ -17,7 +17,7 @@ const csp = [
   `img-src 'self' data: blob: ${R2}`,
   `media-src 'self' blob: ${R2}`,
   "font-src 'self' data:",
-  // Inicio de sesión de Firebase, subida directa de videos a R2 y, en la PC, el simulador.
+  // Inicio de sesión de Firebase, subida directa de videos a B2/R2 y, en la PC, el simulador.
   `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com ${R2}${usesEmulators ? " http://127.0.0.1:9099 http://localhost:9099" : ""}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
   "frame-src 'none'",

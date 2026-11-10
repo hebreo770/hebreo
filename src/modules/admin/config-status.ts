@@ -22,7 +22,7 @@ export function configChecks(): ConfigCheck[] {
   return [
     { key: "firebase", level: local ? "warning" : has("FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY") ? "ok" : "missing" },
     { key: "secret", level: secret.length >= 16 ? "ok" : local ? "warning" : "missing" },
-    { key: "videos", level: process.env.MEDIA_STORAGE === "r2" && has("R2_ACCOUNT_ID", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY") ? "ok" : local ? "warning" : "missing" },
+    { key: "videos", level: (process.env.MEDIA_STORAGE === "r2" && has("R2_ACCOUNT_ID", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")) || (process.env.MEDIA_STORAGE === "b2" && has("B2_REGION", "B2_BUCKET", "B2_KEY_ID", "B2_APPLICATION_KEY")) ? "ok" : local ? "warning" : "missing" },
     { key: "email", level: emailProvider() === "resend" && has("RESEND_API_KEY", "EMAIL_FROM") ? "ok" : local ? "warning" : "missing" },
     { key: "appUrl", level: has("APP_URL") || has("RENDER_EXTERNAL_URL") ? "ok" : local ? "warning" : "missing" },
     { key: "cron", level: has("CRON_SECRET") ? "ok" : local ? "warning" : "missing" },

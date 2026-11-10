@@ -36,6 +36,17 @@ services:
         generateValue: true
       - key: CRON_SECRET
         generateValue: true
+      # Videos en Backblaze B2 (depósito privado). La clave la pega el dueño en Render.
+      - key: MEDIA_STORAGE
+        value: b2
+      - key: B2_REGION
+        value: us-east-005
+      - key: B2_BUCKET
+        value: vivi-academia-videos
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APPLICATION_KEY
+        sync: false
       # Todavía sin servicios conectados.
       - key: AI_PROVIDER
         value: "off"
