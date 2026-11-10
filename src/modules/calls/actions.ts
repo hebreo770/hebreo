@@ -8,6 +8,10 @@ import { notesCol } from "@/modules/academy/repository";
 import { adminDb } from "@/modules/firebase/admin";
 import { logError } from "@/modules/observability/logger";
 import { getUser, writeAudit } from "@/modules/users/repository";
+import { entitlementsFor } from "@/modules/billing/repository";
+import { callsLeft, monthKey } from "@/modules/billing/rules";
+import { after } from "next/server";
+import { notify, notifyLater } from "@/modules/notify/service";
 import { hasCompletedWeek, buildSkillReport } from "./report";
 import {
   assignmentsCol,
@@ -15,7 +19,9 @@ import {
   bookingsCol,
   getSettings,
   getTeacherProfile,
+  individualCallsInMonth,
   settingsDoc,
+  studentBookings,
   slotsCol,
   teachersCol,
   toBooking,
@@ -32,6 +38,7 @@ import {
 } from "./rules";
 import { SKILLS } from "./skills";
 import { requestTimeZone } from "./time";
+import type { Booking, Slot } from "./types";
 
 export type CallState = { status: "idle" | "ok" | "error"; error?: string; n: number; info?: string };
 
@@ -156,6 +163,10 @@ export async function cancelSlotAction(form: FormData): Promise<void> {
       batch.update(doc.ref, { status: "cancelled", cancelledBy: "teacher", cancelReason: reason, cancelledAt: FieldValue.serverTimestamp() });
     }
     await batch.commit();
+    for (const doc of active.docs) {
+      const booking = toBooking(doc);
+      if (booking) notifyOtherParty(booking, "teacher", "call_cancelled");
+    }
     await writeAudit({ actorUid: teacher.uid, action: "calls.cancelSlot", target: slotId, detail: `${active.size}` });
   } catch (error) {
     logError("calls.cancelSlot", error);
@@ -164,6 +175,18 @@ export async function cancelSlotAction(form: FormData): Promise<void> {
 }
 
 // ---------- Alumno: reservar, cancelar y cambiar ----------
+
+/** Avisa a la otra persona de la llamada, con la hora en su zona horaria. */
+function notifyOtherParty(booking: Booking, by: "student" | "teacher", type: "call_cancelled" | "call_rescheduled") {
+  after(async () => {
+    if (by === "student") {
+      const tz = (await getTeacherProfile(booking.teacherUid)).timeZone ?? booking.studentTimeZone ?? "Asia/Jerusalem";
+      await notify(booking.teacherUid, type, { name: booking.studentName, at: booking.startAt, tz }, "/panel/profesor/agenda");
+    } else {
+      await notify(booking.studentUid, type, { name: booking.teacherName, at: booking.startAt, tz: booking.studentTimeZone ?? "Asia/Jerusalem" }, "/panel/llamadas");
+    }
+  });
+}
 
 const bookSchema = z.object({ slotId: z.string().min(1).max(200).refine((v) => !v.includes("/")), note: z.string().max(300).optional() });
 
@@ -175,7 +198,15 @@ export async function bookSlotAction(prev: CallState, form: FormData): Promise<C
   const { slotId } = parsed.data;
   const note = (parsed.data.note ?? "").trim();
 
-  const [settings, completedWeek, report] = await Promise.all([getSettings(), hasCompletedWeek(student.uid), buildSkillReport(student.uid, locale)]);
+  const [settings, completedWeek, report, entitlements, history, tz] = await Promise.all([
+    getSettings(),
+    hasCompletedWeek(student.uid),
+    buildSkillReport(student.uid, locale),
+    entitlementsFor(student),
+    studentBookings(student.uid, 60),
+    requestTimeZone(),
+  ]);
+  let booked: Slot | null = null;
   const slotRef = slotsCol().doc(slotId);
   const ref = bookingsCol().doc(bookingId(slotId, student.uid));
 
@@ -191,7 +222,12 @@ export async function bookSlotAction(prev: CallState, form: FormData): Promise<C
       if (existing.data()?.status === "booked") return "calls.errorAlreadyBooked";
       const now = Date.now();
       const hasUpcomingIndividual = mine.docs.map(toBooking).some((b) => b && b.kind === "individual" && new Date(b.endAt).getTime() > now);
-      const check = canBook({ slot, now, settings, hasUpcomingIndividual, completedWeek });
+      // El plan decide cuántas llamadas individuales por mes y si incluye encuentros grupales.
+      const planAllows =
+        slot.kind === "individual"
+          ? callsLeft(entitlements.limits, individualCallsInMonth(history, monthKey(slot.startAt))) > 0
+          : entitlements.limits.groupCalls;
+      const check = canBook({ slot, now, settings, hasUpcomingIndividual, completedWeek, planAllows });
       if (!check.ok) return check.error;
       tx.set(ref, {
         slotId,
@@ -205,6 +241,7 @@ export async function bookSlotAction(prev: CallState, form: FormData): Promise<C
         endAt: Timestamp.fromDate(new Date(slot.endAt)),
         status: "booked",
         studentNote: note,
+        studentTimeZone: tz,
         goalSkill: slot.kind === "individual" ? report.weakest : null,
         cancelledBy: null,
         cancelReason: "",
@@ -212,12 +249,18 @@ export async function bookSlotAction(prev: CallState, form: FormData): Promise<C
         createdAt: FieldValue.serverTimestamp(),
       });
       tx.update(slotRef, { booked: FieldValue.increment(1) });
+      booked = slot;
       return "ok";
     });
     if (outcome !== "ok") return fail(prev, outcome);
   } catch (error) {
     logError("calls.book", error);
     return fail(prev, "common.error");
+  }
+  const slotInfo = booked as Slot | null;
+  if (slotInfo) {
+    const teacherTz = (await getTeacherProfile(slotInfo.teacherUid)).timeZone ?? tz;
+    notifyLater(slotInfo.teacherUid, "call_booked", { name: student.displayName, at: slotInfo.startAt, tz: teacherTz }, `/panel/profesor/llamadas/${ref.id}`);
   }
   refresh();
   return ok(prev);
@@ -231,14 +274,16 @@ export async function cancelBookingAction(form: FormData): Promise<void> {
   const settings = await getSettings();
   const ref = bookingsCol().doc(id);
   try {
-    await adminDb().runTransaction(async (tx) => {
+    const cancelled = await adminDb().runTransaction(async (tx) => {
       const booking = toBooking(await tx.get(ref));
-      if (!booking) return;
-      const by = booking.studentUid === user.uid ? "student" : booking.teacherUid === user.uid || user.role === "admin" ? "teacher" : null;
-      if (!by || !canCancel({ startAt: booking.startAt, status: booking.status, now: Date.now(), by, cancelHours: settings.cancelHours })) return;
+      if (!booking) return null;
+      const by: "student" | "teacher" | null = booking.studentUid === user.uid ? "student" : booking.teacherUid === user.uid || user.role === "admin" ? "teacher" : null;
+      if (!by || !canCancel({ startAt: booking.startAt, status: booking.status, now: Date.now(), by, cancelHours: settings.cancelHours })) return null;
       tx.update(ref, { status: "cancelled", cancelledBy: by, cancelReason: reason, cancelledAt: FieldValue.serverTimestamp() });
       tx.update(slotsCol().doc(booking.slotId), { booked: FieldValue.increment(-1) });
+      return { booking, by };
     });
+    if (cancelled) notifyOtherParty(cancelled.booking, cancelled.by, "call_cancelled");
   } catch (error) {
     logError("calls.cancelBooking", error);
   }
@@ -256,6 +301,7 @@ export async function rescheduleAction(prev: CallState, form: FormData): Promise
   const oldRef = bookingsCol().doc(oldId);
   const newSlotRef = slotsCol().doc(slotId);
   const newRef = bookingsCol().doc(bookingId(slotId, student.uid));
+  let moved: Booking | null = null;
   try {
     const outcome = await adminDb().runTransaction(async (tx) => {
       const [oldSnap, slotSnap, existing] = await Promise.all([tx.get(oldRef), tx.get(newSlotRef), tx.get(newRef)]);
@@ -283,6 +329,7 @@ export async function rescheduleAction(prev: CallState, form: FormData): Promise
         endAt: Timestamp.fromDate(new Date(slot.endAt)),
         status: "booked",
         studentNote: old.studentNote,
+        studentTimeZone: old.studentTimeZone,
         goalSkill: old.goalSkill,
         cancelledBy: null,
         cancelReason: "",
@@ -291,9 +338,11 @@ export async function rescheduleAction(prev: CallState, form: FormData): Promise
         createdAt: FieldValue.serverTimestamp(),
       });
       tx.update(newSlotRef, { booked: FieldValue.increment(1) });
+      moved = { ...old, id: newRef.id, startAt: slot.startAt, endAt: slot.endAt, slotId };
       return "ok";
     });
     if (outcome !== "ok") return fail(prev, outcome);
+    if (moved) notifyOtherParty(moved, "student", "call_rescheduled");
   } catch (error) {
     logError("calls.reschedule", error);
     return fail(prev, "common.error");
@@ -368,6 +417,7 @@ export async function closeBookingAction(prev: CallState, form: FormData): Promi
     logError("calls.close", error);
     return fail(prev, "common.error");
   }
+  if (assignment) notifyLater(booking.studentUid, "assignment_new", { name: teacher.displayName }, "/panel/llamadas");
   refresh();
   return ok(prev);
 }
@@ -411,6 +461,7 @@ export async function assignActivityAction(prev: CallState, form: FormData): Pro
     logError("calls.assign", error);
     return fail(prev, "common.error");
   }
+  notifyLater(studentUid, "assignment_new", { name: teacher.displayName }, "/panel/llamadas");
   refresh();
   return ok(prev);
 }

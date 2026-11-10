@@ -2,7 +2,7 @@
 
 Academia de español para hebreohablantes: cursos, juego, personajes con IA, comunidad y profesor real.
 
-**Estado actual: Etapa 6, profesor y videollamadas.** Además de las cuentas, los roles, los dos idiomas y la página pública, ya funcionan:
+**Estado actual: Etapa 7, negocio.** Además de las cuentas, los roles, los dos idiomas y la página pública, ya funcionan:
 
 - Cursos organizados por nivel, semana y lección.
 - Videos protegidos que se suben desde el panel.
@@ -19,6 +19,11 @@ Academia de español para hebreohablantes: cursos, juego, personajes con IA, com
 - Agenda del profesor con horarios individuales y encuentros grupales. El alumno reserva, cancela o cambia el horario, y cada uno ve las horas en su zona horaria.
 - Videollamadas con el enlace de Google Meet o Zoom del profesor, que se entrega solo a quien reservó y desde 15 minutos antes. También se pueden agregar al calendario con recordatorios.
 - Informe previo a cada llamada (nivel, habilidades, última misión, objetivo sugerido), observaciones después de la llamada y actividades de refuerzo personalizadas.
+- Planes editables desde el panel (nombre, precio, moneda, beneficios y límites). El plan gratuito abre la primera semana, los dos primeros días de la ciudad y algunas conversaciones con IA.
+- Pedido de plan por parte del alumno y activación por el administrador. Todavía no hay un servicio de pagos conectado; la estructura está lista para sumarlo.
+- Avisos en el sitio (campana) y por correo, con preferencias por tipo, más tareas diarias: recordatorio de llamadas, plan por vencer y recordatorio de práctica.
+- Certificados de finalización con código verificable y página pública para comprobarlos.
+- Estadísticas para el administrador: alumnos, actividad, planes, ingreso estimado y consumo de IA.
 
 Si la IA está apagada o falla, los personajes siguen funcionando con reglas.
 
@@ -76,6 +81,14 @@ Hacen falta dos alumnos. Usá una ventana normal y otra privada para tener dos s
 2. Un alumno nuevo primero tiene que completar una semana del curso. Para probar rápido, entrá como administrador a **Agenda** y desmarcá esa condición.
 3. Entrá como alumno, abrí **Videollamadas** y reservá. Desde ahí también podés cambiar el horario, cancelar o agregarlo a tu calendario.
 4. Como profesor, tocá **Preparar** para ver el informe. Cuando la llamada empieza, aparece el botón para entrar; al terminar, cargá las observaciones y una actividad de refuerzo.
+
+### Probar planes, avisos y certificados
+
+1. Entrá como administrador y abrí **Planes**. Los planes pagos vienen en borrador y sin precio: poné un precio y publicá el que quieras. La página pública lo muestra al instante.
+2. Como alumno, abrí **Mi plan** y pedí ese plan. El administrador recibe el aviso, lo activa desde **Planes** y el alumno recibe el suyo.
+3. Mientras no haya un dominio para los correos, se guardan en la carpeta `.media/outbox`: abrí cualquiera con el navegador para ver cómo llegan.
+4. Con un plan que incluya certificados, completá todas las lecciones del curso A1: el certificado se emite solo y se puede verificar en su dirección pública.
+5. Para correr las tareas diarias a mano (con el sitio prendido): `npm run avisos`.
 
 ### Cambiar el nombre de la academia
 

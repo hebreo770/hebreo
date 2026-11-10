@@ -21,6 +21,8 @@ export interface WeekAccess {
   unlocked: boolean;
   completed: boolean;
   override: WeekOverride | null;
+  /** Cerrada porque el plan del alumno no la incluye (el profesor puede abrirla igual). */
+  planLocked: boolean;
   lessons: LessonAccess[];
 }
 
@@ -52,12 +54,14 @@ export function lessonCompleted(course: Course, lesson: Lesson, progress: Lesson
  * - El profesor puede forzar una semana abierta o cerrada.
  * - Dentro de una semana, las lecciones se hacen en orden.
  * - El equipo (profesor y administrador) ve todo abierto.
+ * - El plan puede limitar cuántas semanas se abren (maxWeeks); el profesor puede abrir una igual.
  */
 export function computeCourseAccess(
   tree: CourseTree,
   progress: Map<string, LessonProgress>,
   overrides: Record<string, WeekOverride>,
   staff = false,
+  maxWeeks: number | null = null,
 ): CourseAccess {
   const { course } = tree;
   const weeks = tree.weeks.filter((w) => w.status === "published").sort(byOrder);
@@ -70,7 +74,8 @@ export function computeCourseAccess(
   const result: WeekAccess[] = weeks.map((week, index) => {
     const override = overrides[week.id] ?? null;
     const automatic = index === 0 || (course.unlockMode === "auto" && previousComplete);
-    const unlocked = staff || (override ? override === "unlocked" : automatic);
+    const planLocked = !staff && !override && maxWeeks !== null && index >= maxWeeks;
+    const unlocked = staff || (override ? override === "unlocked" : automatic && !planLocked);
 
     const lessons = tree.lessons
       .filter((l) => l.weekId === week.id && l.status === "published")
@@ -96,7 +101,7 @@ export function computeCourseAccess(
 
     const completed = lessons.length > 0 && lessonAccess.every((l) => l.state === "completed");
     previousComplete = completed;
-    return { week, unlocked, completed, override, lessons: lessonAccess };
+    return { week, unlocked, completed, override, planLocked, lessons: lessonAccess };
   });
 
   return { course, weeks: result, completedLessons, totalLessons, next };

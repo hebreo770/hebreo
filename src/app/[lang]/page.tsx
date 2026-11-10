@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CheckIcon, CityMap, CityScene, Logo } from "@/components/brand";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { publishedPlans } from "@/modules/billing/repository";
+import { PlanCard } from "@/modules/billing/ui";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import type { MessageKey } from "@/modules/i18n/messages";
 import { localeFrom } from "@/modules/i18n/params";
@@ -11,12 +13,6 @@ const tilt = (deg: number) => ({ "--tilt": `${deg}deg` }) as CSSProperties;
 const steps = [1, 2, 3, 4, 5] as const;
 const levels = ["a1", "a2", "b1", "b2", "c1"] as const;
 const faqs = [1, 2, 3, 4, 5, 6] as const;
-const plans = [
-  { name: "plans.freeName", text: "plans.freeText", free: true },
-  { name: "plans.academyName", text: "plans.academyText", free: false },
-  { name: "plans.teacherName", text: "plans.teacherText", free: false },
-  { name: "plans.clubName", text: "plans.clubText", free: false },
-] as const;
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const locale = await localeFrom(params);
@@ -24,6 +20,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const hasSession = (await cookies()).has("session");
   const signupHref = hasSession ? `/${locale}/panel` : `/${locale}/registro`;
   const signupLabel = hasSession ? t("nav.panel") : t("hero.cta");
+  const plans = await publishedPlans().catch(() => []);
 
   const navLinks: [string, MessageKey][] = [
     ["#como", "nav.how"],
@@ -203,21 +200,21 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               <h2 className="section-title">{t("plans.title")}</h2>
               <p className="mt-4 text-lg text-ink-soft">{t("plans.text")}</p>
             </div>
+            {/* Los planes, precios y beneficios se editan desde el panel del administrador. */}
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {plans.map((plan) => (
-                <li key={plan.name} className={`card flex flex-col p-5 ${plan.free ? "border-2 border-stamp bg-white" : ""}`}>
-                  <h3 className="font-display text-2xl">{t(plan.name)}</h3>
-                  <p className="mt-2 flex-1 leading-relaxed text-ink-soft">{t(plan.text)}</p>
-                  <div className="mt-4">
-                    {plan.free ? (
+                <li key={plan.id} className="flex">
+                  <PlanCard plan={plan} t={t} locale={locale} highlight={plan.isDefault}>
+                    {plan.isDefault ? (
                       <Link href={signupHref} className="btn btn-primary w-full">{signupLabel}</Link>
                     ) : (
-                      <span className="badge">{t("common.comingSoon")}</span>
+                      <Link href={hasSession ? `/${locale}/panel/plan` : `/${locale}/registro`} className="btn btn-ghost w-full">{t("plan.choose")}</Link>
                     )}
-                  </div>
+                  </PlanCard>
                 </li>
               ))}
             </ul>
+            {plans.every((p) => p.isDefault) && <p className="mt-4 text-ink-soft">{t("plan.paidSoon")}</p>}
           </div>
         </section>
 

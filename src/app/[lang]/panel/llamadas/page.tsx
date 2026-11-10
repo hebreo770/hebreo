@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { requireRole } from "@/modules/auth/session";
+import { entitlementsFor } from "@/modules/billing/repository";
+import { callsLeft, monthKey } from "@/modules/billing/rules";
 import { cancelBookingAction, completeAssignmentAction } from "@/modules/calls/actions";
 import { BookButton } from "@/modules/calls/forms";
 import { activityDescriber, hasCompletedWeek } from "@/modules/calls/report";
-import { getSettings, listOpenSlots, studentAssignments, studentBookings } from "@/modules/calls/repository";
+import { getSettings, individualCallsInMonth, listOpenSlots, studentAssignments, studentBookings } from "@/modules/calls/repository";
 import { canCancel, dayKey, joinState } from "@/modules/calls/rules";
 import { requestNow, requestTimeZone, timeFormats } from "@/modules/calls/time";
 import type { Slot } from "@/modules/calls/types";
@@ -17,7 +19,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
   const locale = await localeFrom(params);
   const user = await requireRole(locale, ["student"]);
   const query = await searchParams;
-  const [messages, tz, settings, completedWeek, slots, bookings, assignments, describe] = await Promise.all([
+  const [messages, tz, settings, completedWeek, slots, bookings, assignments, describe, entitlements] = await Promise.all([
     getDictionary(locale),
     requestTimeZone(),
     getSettings(),
@@ -26,6 +28,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
     studentBookings(user.uid),
     studentAssignments(user.uid),
     activityDescriber(locale),
+    entitlementsFor(user),
   ]);
   const t = translatorFor(messages);
   const m = pickMessages(messages, "calls.", "common.");
@@ -39,7 +42,10 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
   const rescheduling = typeof query.cambiar === "string" ? upcoming.find((b) => b.id === query.cambiar && b.kind === "individual") : undefined;
   const bookedSlots = new Set(upcoming.map((b) => b.slotId));
   const mustCompleteWeek = settings.requireWeek && !completedWeek;
-  const canBookIndividual = (!nextIndividual && !mustCompleteWeek) || !!rescheduling;
+  // El plan decide cuántas llamadas individuales por mes y si incluye encuentros grupales.
+  const planCalls = callsLeft(entitlements.limits, individualCallsInMonth(bookings, monthKey(now)));
+  const planBlocksIndividual = !rescheduling && planCalls === 0;
+  const canBookIndividual = ((!nextIndividual && !mustCompleteWeek) || !!rescheduling) && !planBlocksIndividual;
   const minStart = now + settings.minNoticeHours * 3_600_000;
 
   const free = slots.filter((s) => s.booked < s.capacity && new Date(s.startAt).getTime() >= minStart && !bookedSlots.has(s.id));
@@ -146,7 +152,13 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
             <Link href={base} className="font-semibold underline underline-offset-4">{t("common.cancel")}</Link>
           </p>
         )}
-        {!rescheduling && mustCompleteWeek && (
+        {planBlocksIndividual && (
+          <p className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-stamp/40 p-4" data-testid="plan-calls">
+            <span className="min-w-0 flex-1">{entitlements.limits.callsPerMonth === 0 ? t("plan.callsNotIncluded") : t("plan.callsUsedUp")}</span>
+            <Link href={`/${locale}/panel/plan`} className="btn btn-primary btn-small">{t("plan.seePlans")}</Link>
+          </p>
+        )}
+        {!rescheduling && !planBlocksIndividual && mustCompleteWeek && (
           <p className="rounded-xl border-2 border-dashed border-line p-4" data-testid="need-week">
             {t("calls.needWeekText")}{" "}
             <Link href={`/${locale}/panel/curso`} className="font-semibold text-sea underline underline-offset-4">{t("calls.goToCourse")}</Link>
@@ -199,6 +211,8 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
                     <div className="mt-3">
                       {joined ? (
                         <span className="badge bg-sea/15 text-sea-deep">✓ {t("calls.joined")}</span>
+                      ) : !entitlements.limits.groupCalls ? (
+                        <Link href={`/${locale}/panel/plan`} className="text-sm font-semibold text-sea underline underline-offset-4">{t("plan.groupNotIncluded")}</Link>
                       ) : left > 0 && new Date(slot.startAt).getTime() >= minStart ? (
                         <BookButton m={m} slotId={slot.id} when={`${slot.title} · ${f.full(slot.startAt)}`} individual={false} />
                       ) : (

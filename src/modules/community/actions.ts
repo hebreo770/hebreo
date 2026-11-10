@@ -9,6 +9,8 @@ import { CHALLENGE_XP } from "@/modules/game/progression";
 import { gameCol, getGameState } from "@/modules/game/repository";
 import { logError } from "@/modules/observability/logger";
 import { writeAudit } from "@/modules/users/repository";
+import { notifyLater } from "@/modules/notify/service";
+import { BADGES } from "@/modules/game/progression";
 import {
   challengeAnswerId,
   challengesCol,
@@ -206,8 +208,12 @@ export async function createPostAction(prev: CommunityState, form: FormData): Pr
           { uid, xp: FieldValue.increment(CHALLENGE_XP), ...(firstChallenge ? { badges: FieldValue.arrayUnion("first_challenge") } : {}) },
           { merge: true },
         );
-        return "ok";
+        return firstChallenge ? "first" : "ok";
       });
+      if (outcome === "first") {
+        const info = BADGES.first_challenge;
+        notifyLater(uid, "badge_earned", { badge_es: info.title.es, badge_he: info.title.he }, "/panel/juego");
+      }
       if (outcome === "closed") return fail(prev, "community.errorClosed", draft);
       if (outcome === "exists") return fail(prev, "community.errorAlreadyAnswered", draft);
     }
@@ -445,6 +451,7 @@ export async function sendRequestAction(prev: CommunityState, form: FormData): P
     logError("community.sendRequest", error);
     return fail(prev, "common.error", draft);
   }
+  notifyLater(to, "request_received", { name: from.alias }, "/panel/comunidad/companeros");
   refresh();
   return { status: "ok", n: prev.n + 1 };
 }
@@ -457,10 +464,10 @@ export async function respondRequestAction(form: FormData): Promise<void> {
   if (!member || !id || id.includes("/")) return;
   const ref = requestsCol().doc(id);
   try {
-    await adminDb().runTransaction(async (tx) => {
+    const acceptedFrom = await adminDb().runTransaction(async (tx): Promise<string | null> => {
       const snap = await tx.get(ref);
       const data = snap.data();
-      if (!data || data.status !== "pending" || data.to !== member.uid) return;
+      if (!data || data.status !== "pending" || data.to !== member.uid) return null;
       const fromMember = toMember(await tx.get(membersCol().doc(data.from)));
       if (accept && fromMember && !isBlockedBetween(member, fromMember)) {
         const conversationRef = conversationsCol().doc(pairId(data.from, data.to));
@@ -473,10 +480,12 @@ export async function respondRequestAction(form: FormData): Promise<void> {
           createdAt: FieldValue.serverTimestamp(),
         });
         tx.update(ref, { status: "accepted", respondedAt: FieldValue.serverTimestamp() });
-      } else {
-        tx.update(ref, { status: "declined", respondedAt: FieldValue.serverTimestamp() });
+        return data.from as string;
       }
+      tx.update(ref, { status: "declined", respondedAt: FieldValue.serverTimestamp() });
+      return null;
     });
+    if (acceptedFrom) notifyLater(acceptedFrom, "request_accepted", { name: member.alias }, "/panel/comunidad/mensajes");
   } catch (error) {
     logError("community.respondRequest", error);
   }

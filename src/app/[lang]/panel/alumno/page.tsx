@@ -5,6 +5,8 @@ import { getGameState, listMissions } from "@/modules/game/repository";
 import { courseAccessFor } from "@/modules/academy/service";
 import { ContinueCard } from "@/modules/academy/ui";
 import { requireRole } from "@/modules/auth/session";
+import { entitlementsFor } from "@/modules/billing/repository";
+import { certificatesFor } from "@/modules/certificates/service";
 import { activityDescriber, buildSkillReport } from "@/modules/calls/report";
 import { studentAssignments, studentBookings } from "@/modules/calls/repository";
 import { requestNow, requestTimeZone, timeFormats } from "@/modules/calls/time";
@@ -23,12 +25,14 @@ export default async function StudentPanel({ params }: PageProps<"/[lang]/panel/
   const next = nextMission(game, missions);
 
   // Próxima llamada y actividades: primero las que asignó el profesor, después las automáticas.
-  const [bookings, assignments, skills, describe, tz] = await Promise.all([
+  const [bookings, assignments, skills, describe, tz, entitlements, certificates] = await Promise.all([
     studentBookings(user.uid, 10),
     studentAssignments(user.uid, 10),
     buildSkillReport(user.uid, locale),
     activityDescriber(locale),
     requestTimeZone(),
+    entitlementsFor(user),
+    certificatesFor(user.uid),
   ]);
   const f = timeFormats(locale, tz);
   const now = await requestNow();
@@ -61,7 +65,11 @@ export default async function StudentPanel({ params }: PageProps<"/[lang]/panel/
         </div>
         <div className="card p-4">
           <dt className="text-sm text-ink-soft">{t("student.planLabel")}</dt>
-          <dd className="mt-1 font-display text-xl">{t("student.planFree")}</dd>
+          <dd className="mt-1 font-display text-xl">
+            <Link href={`/${locale}/panel/plan`} className="underline-offset-4 hover:underline" data-testid="plan-name">
+              {entitlements.plan?.name[locale] ?? t("student.planFree")}
+            </Link>
+          </dd>
         </div>
       </dl>
 
@@ -109,6 +117,21 @@ export default async function StudentPanel({ params }: PageProps<"/[lang]/panel/
           </ul>
         </section>
       </div>
+
+      {certificates.some((c) => c.status === "valid") && (
+        <section className="card mt-6 bg-white p-5" data-testid="certificates-card">
+          <h2 className="font-display text-2xl">{t("certificate.myTitle")}</h2>
+          <ul className="mt-2 space-y-2">
+            {certificates.filter((c) => c.status === "valid").map((c) => (
+              <li key={c.id}>
+                <Link href={`/${locale}/certificado/${c.code}`} className="font-semibold text-sea underline underline-offset-4">
+                  {c.courseTitle[locale]} · {c.level}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card mt-6 flex flex-wrap items-center gap-4 bg-white p-5" data-testid="community-card">
         <div className="min-w-0 flex-1">

@@ -22,9 +22,9 @@ async function takeQuiz(page: Page, lessonPath: string, options: Parameters<type
 }
 
 test.describe("academia", () => {
-  test("alumno: completa la semana 1 y se abre la semana 2", async ({ page }) => {
+  test("alumno: completa la semana 1; la semana 2 se abre con el plan Academia", async ({ page, browser, baseURL, viewport, isMobile }) => {
     test.setTimeout(240_000);
-    await newStudent(page, "Recorrido");
+    const email = await newStudent(page, "Recorrido");
 
     // El curso A1 es el primero; otras pruebas pueden crear cursos extra.
     await page.getByRole("link", { name: "Seguir" }).first().click();
@@ -41,7 +41,26 @@ test.describe("academia", () => {
 
     await page.goto("/es/panel/curso/a1-primeros-pasos");
     await expect(page.getByTestId("week-a1-s1")).toContainText("Semana completada");
+    // El plan gratuito incluye solo la primera semana.
+    await expect(page.getByTestId("week-a1-s2").getByTestId("week-plan-locked")).toContainText("incluida en los planes pagos");
+
+    // El administrador le asigna el plan Academia (por ejemplo, después de una transferencia).
+    const adminContext = await browser.newContext({ baseURL, viewport, isMobile });
+    const admin = await adminContext.newPage();
+    await login(admin, ADMIN);
+    await expect(admin).toHaveURL(/panel\/admin/);
+    await admin.goto("/es/panel/admin/planes");
+    const assign = admin.getByTestId("assign-plan");
+    await assign.getByLabel("Correo del alumno").fill(email);
+    await assign.getByLabel("Plan").selectOption({ label: "Academia" });
+    await assign.getByRole("button", { name: "Asignar" }).click();
+    await expect(assign.getByRole("status")).toHaveText("Plan asignado.");
+    await adminContext.close();
+
+    await page.reload();
     await expect(page.getByTestId("week-a1-s2").getByRole("link", { name: /Pedir un café/ })).toBeVisible();
+    await page.goto("/es/panel/avisos");
+    await expect(page.getByTestId("notification").filter({ hasText: "Tu plan está activo" })).toContainText("Ya tenés el plan Academia");
   });
 
   test("alumno: no puede saltear lecciones ni abrir semanas bloqueadas", async ({ page }) => {
@@ -53,7 +72,7 @@ test.describe("academia", () => {
     await page.goto("/es/panel/leccion/a1-s2-l1");
     await expect(page.getByText("todavía está bloqueada")).toBeVisible();
     await page.goto("/es/panel/curso/a1-primeros-pasos");
-    await expect(page.getByTestId("week-a1-s2")).toContainText("Se abre al completar la semana anterior");
+    await expect(page.getByTestId("week-a1-s2")).toContainText("incluida en los planes pagos");
   });
 
   test("error con explicación, informe del profesor y acciones de seguimiento", async ({ page, browser, baseURL, viewport, isMobile }) => {

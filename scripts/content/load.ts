@@ -2,6 +2,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import { A1_COURSE, A1_LESSONS, A1_WEEKS } from "./a1";
 import { MISSIONS } from "./missions";
+import { PLANS } from "./plans";
 
 /** Carga las misiones del juego. Con force las vuelve a escribir. */
 export async function loadMissions(db: Firestore, { force = false } = {}) {
@@ -10,6 +11,18 @@ export async function loadMissions(db: Firestore, { force = false } = {}) {
     const ref = db.collection("missions").doc(id);
     if (!force && (await ref.get()).exists) continue;
     await ref.set(mission);
+    written += 1;
+  }
+  return written;
+}
+
+/** Planes iniciales. No pisa planes existentes: los precios y cambios del panel se respetan. */
+export async function loadPlans(db: Firestore) {
+  let written = 0;
+  for (const { id, ...plan } of PLANS) {
+    const ref = db.collection("plans").doc(id);
+    if ((await ref.get()).exists) continue;
+    await ref.set({ ...plan, createdAt: FieldValue.serverTimestamp() });
     written += 1;
   }
   return written;

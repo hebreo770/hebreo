@@ -79,6 +79,11 @@ Los módulos futuros (academia, juego, IA, comunidad, profesor, pagos) se agrega
 | `bookings` | Reservas: alumno, horario, objetivo, estado, observaciones |
 | `assignments` | Actividades de refuerzo asignadas por el profesor |
 | `settings/calls` | Condiciones para reservar que elige el administrador |
+| `plans` | Planes: nombre, precio, moneda, período, beneficios y límites |
+| `subscriptions` | Plan vigente de cada alumno y hasta cuándo |
+| `planRequests` | Pedidos de plan de los alumnos |
+| `notifications` | Avisos del sitio (la campana) |
+| `certificates` | Certificados emitidos, con su código verificable |
 
 ## Traducciones
 
@@ -135,3 +140,11 @@ Los textos originales están en `src/modules/i18n/messages/`. Lo editado desde e
 - **Recordatorios:** el alumno puede agregar la llamada a su calendario (archivo .ics) con avisos un día antes y 30 minutos antes. El menú del profesor muestra las llamadas de las próximas 24 horas. Los avisos por correo llegan en la Etapa 7.
 - **Informe previo:** `src/modules/calls/skills.ts` calcula comprensión, vocabulario, construcción de frases y pronunciación a partir de las preguntas de las evaluaciones y de los turnos del juego. La habilidad más floja (con al menos 5 datos) es el objetivo sugerido de la llamada.
 - **Después de la llamada:** el profesor marca la asistencia, escribe observaciones (que también quedan en el seguimiento del alumno) y elige una actividad de refuerzo. El alumno la ve en su inicio y en Videollamadas; las actividades automáticas salen del mismo cálculo.
+## Negocio: planes, avisos y certificados
+
+- **Planes sin precios en el código:** `scripts/content/plans.ts` carga los cuatro planes del proyecto; los pagos quedan en borrador y sin precio. El administrador pone precio y publica. Un plan sin precio no se puede publicar.
+- **Límites:** `src/modules/billing/rules.ts` (con pruebas). `entitlementsFor` calcula los límites de cada alumno: los de su plan vigente o, si no tiene, los del gratuito. Se aplican en el servidor: semanas de los cursos, días de la ciudad, conversaciones y audios de IA por día, llamadas individuales por mes, encuentros grupales y certificados. El profesor puede abrir una semana aunque el plan no la incluya.
+- **Pagos:** `src/modules/billing/provider.ts` define el conector. Hoy es `none`: el alumno pide el plan y el administrador lo activa cuando recibe el pago. Con un servicio conectado, el plan se activa solo cuando llega el aviso firmado a `/api/pagos/aviso`, nunca porque el navegador diga que pagó. No se guardan datos de tarjetas.
+- **Avisos:** `notify()` crea el aviso en el sitio y manda el correo según las preferencias de cada persona. Se ejecuta después de responder (`after`), así nunca demora ni hace fallar la acción. Los correos usan Resend; sin dominio se guardan en `.media/outbox`.
+- **Tareas diarias:** `/api/cron/diario`, que Vercel Cron llama una vez por día con `CRON_SECRET` (ver `vercel.json`). Manda recordatorios de llamadas, avisa planes por vencer, da de baja los vencidos y recuerda practicar a quien no entra hace 3 días. Cada aviso se marca para no repetirse.
+- **Certificados:** se emiten solos al completar el curso, si el plan los incluye; si no, el alumno los pide después desde el curso. El código es aleatorio (10 caracteres sin letras que se confundan) y la página `/certificado/[código]` es pública para verificarlo. El administrador puede anularlos. Aclaran que no son un título oficial.

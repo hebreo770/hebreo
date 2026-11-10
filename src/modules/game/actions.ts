@@ -8,6 +8,10 @@ import { logError } from "@/modules/observability/logger";
 import { llmFor } from "@/modules/ai/llm";
 import { decideWithAi } from "@/modules/ai/npc";
 import { recordLlm, reserve } from "@/modules/ai/usage";
+import { entitlementsFor } from "@/modules/billing/repository";
+import { missionAllowed } from "@/modules/billing/rules";
+import { notifyLater } from "@/modules/notify/service";
+import { BADGES } from "./progression";
 import { evaluateTurn, missionScore, simplify, type RunContext } from "./engine";
 import { WORLD } from "./places";
 import { missionAvailable, rewardFor } from "./progression";
@@ -59,6 +63,8 @@ export async function startMissionAction(missionId: string): Promise<RunStart> {
   if (!mission) return { ok: false, error: "common.error" };
   const state = toGameState(await gameCol().doc(user.uid).get());
   if (!missionAvailable(mission, state, missions)) return { ok: false, error: "game.locked" };
+  // La historia completa es de los planes pagos; el gratuito tiene los primeros días.
+  if (!missionAllowed(mission.day, (await entitlementsFor(user)).limits)) return { ok: false, error: "game.planLocked" };
 
   const ref = runsCol().doc();
   await ref.set({
@@ -120,7 +126,7 @@ export async function sendMessageAction(runId: string, message: string): Promise
   let aiLimited = false;
   const llm = llmFor();
   if (llm && result.errorType !== "language") {
-    if (await reserve(user.uid)) {
+    if (await reserve(user.uid, "turns", (await entitlementsFor(user)).limits.aiTurnsPerDay)) {
       const decision = await decideWithAi(
         {
           mission,
@@ -154,7 +160,7 @@ export async function sendMessageAction(runId: string, message: string): Promise
   }
 
   try {
-    return await adminDb().runTransaction(async (tx) => {
+    const response = await adminDb().runTransaction(async (tx): Promise<TurnResponse> => {
       const [runSnap, gameSnap] = await Promise.all([tx.get(runRef), tx.get(gameRef)]);
       const run = runSnap.data();
       if (!run || run.uid !== user.uid || run.finishedAt) return { ok: false, error: "game.runClosed" } as Fail;
@@ -223,6 +229,14 @@ export async function sendMessageAction(runId: string, message: string): Promise
         aiLimited,
       } as TurnResponse;
     });
+    // Cada insignia nueva llega también como aviso.
+    if (response.ok && response.done) {
+      for (const badge of response.done.badges) {
+        const info = BADGES[badge];
+        if (info) notifyLater(user.uid, "badge_earned", { badge_es: info.title.es, badge_he: info.title.he }, "/panel/juego");
+      }
+    }
+    return response;
   } catch (error) {
     logError("game.sendMessage", error);
     return { ok: false, error: "common.error" };

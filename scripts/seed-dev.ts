@@ -1,6 +1,6 @@
 // Crea cuentas de prueba SOLO en el simulador local. Se niega a correr contra un proyecto real.
 import { FieldValue } from "firebase-admin/firestore";
-import { loadA1, loadChallenges, loadMissions } from "./content/load";
+import { loadA1, loadChallenges, loadMissions, loadPlans } from "./content/load";
 import { connect } from "./lib";
 
 const { auth, db } = connect(false);
@@ -34,6 +34,7 @@ async function main() {
   await loadA1(db, { force: true });
   await loadMissions(db, { force: true });
   await loadChallenges(db);
+  await loadPlans(db);
   console.log("Cuentas de prueba listas. Ver README.md, sección Probar en tu computadora.");
 }
 

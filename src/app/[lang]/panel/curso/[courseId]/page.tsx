@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { courseAccessFor } from "@/modules/academy/service";
 import { LessonStateIcon, ProgressBar } from "@/modules/academy/ui";
 import { requireUser } from "@/modules/auth/session";
+import { entitlementsFor } from "@/modules/billing/repository";
+import { ClaimButton } from "@/modules/certificates/ClaimButton";
+import { certificatesFor } from "@/modules/certificates/service";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import { localeFrom } from "@/modules/i18n/params";
 
@@ -13,6 +16,10 @@ export default async function CoursePage({ params }: PageProps<"/[lang]/panel/cu
   const t = await getTranslator(locale);
   const access = await courseAccessFor(user, courseId);
   if (!access) notFound();
+  const finished = user.role === "student" && access.totalLessons > 0 && access.completedLessons === access.totalLessons;
+  const [certificates, entitlements] = finished ? await Promise.all([certificatesFor(user.uid), entitlementsFor(user)]) : [[], null];
+  const certificate = certificates.find((c) => c.courseId === courseId && c.status === "valid");
+  const canCertify = !!entitlements?.limits.certificates;
 
   const stateLabel = { completed: t("course.stateCompleted"), available: t("course.stateAvailable"), locked: t("course.stateLocked") };
 
@@ -26,6 +33,24 @@ export default async function CoursePage({ params }: PageProps<"/[lang]/panel/cu
         <span className="text-sm font-semibold text-ink-soft">{t("course.progress", { done: access.completedLessons, total: access.totalLessons })}</span>
       </div>
 
+      {finished && (
+        <section className="card mt-6 flex flex-wrap items-center gap-4 bg-ink p-5 text-paper" data-testid="course-certificate">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-2xl">{t("certificate.courseDone")}</h2>
+            <p className="text-paper/80">
+              {certificate ? t("certificate.ready") : canCertify ? t("certificate.claimText") : t("certificate.planText")}
+            </p>
+          </div>
+          {certificate ? (
+            <Link href={`/${locale}/certificado/${certificate.code}`} className="btn bg-sun text-ink hover:bg-paper">{t("certificate.see")}</Link>
+          ) : canCertify ? (
+            <ClaimButton courseId={courseId} label={t("certificate.claim")} errorText={t("certificate.claimError")} />
+          ) : (
+            <Link href={`/${locale}/panel/plan`} className="btn bg-sun text-ink hover:bg-paper">{t("plan.seePlans")}</Link>
+          )}
+        </section>
+      )}
+
       <ol className="mt-8 space-y-6">
         {access.weeks.map((week) => (
           <li key={week.week.id} data-testid={`week-${week.week.id}`}>
@@ -33,7 +58,13 @@ export default async function CoursePage({ params }: PageProps<"/[lang]/panel/cu
               <h2 className="font-display text-2xl">{week.week.title[locale]}</h2>
               {week.completed && <span className="stamp text-xs" style={{ "--tilt": "-4deg" } as React.CSSProperties}>{t("course.weekCompleted")}</span>}
             </div>
-            {!week.unlocked ? (
+            {!week.unlocked && week.planLocked ? (
+              <p className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-stamp/40 p-4" data-testid="week-plan-locked">
+                <LessonStateIcon state="locked" number={0} />
+                <span className="min-w-0 flex-1">{t("plan.weekLocked")}</span>
+                <Link href={`/${locale}/panel/plan`} className="btn btn-primary btn-small">{t("plan.seePlans")}</Link>
+              </p>
+            ) : !week.unlocked ? (
               <p className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-line p-4 text-ink-soft">
                 <LessonStateIcon state="locked" number={0} />
                 {access.course.unlockMode === "manual" ? t("course.weekLockedManual") : t("course.weekLocked")}

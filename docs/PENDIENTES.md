@@ -13,15 +13,13 @@
 
 | Pedido | Estado hoy | Etapa |
 |---|---|---|
-| Botón para contratar un plan | Los planes pagos muestran "Próximamente" | 7 |
-| Precios editables | La página no muestra precios | 7 |
-| Cursos según el plan | Todo curso publicado está disponible para cualquier alumno | 7 |
+| Cobro automático | El alumno pide el plan y el administrador lo activa; falta conectar el servicio de pagos (Lemon Squeezy u otro) | Al decidir el servicio |
 | Misiones del juego como condición de avance en los cursos | Las condiciones hoy son video y evaluación | Fase B |
 | Editor visual de misiones para el administrador | Las misiones se cargan desde `scripts/content/missions.ts` | Fase B |
 | Días 3 a 7 de la primera temporada | Están el Día 1 y el Día 2; el café ya se abre pero su misión falta | Fase B |
 | Arte definitivo del juego | Ilustración vectorial propia y figuras simples en el mapa | Al definir presupuesto |
-| Cantidad de llamadas según el plan | Hoy alcanza con la semana completa (si el administrador la exige) y una llamada individual pendiente a la vez | 7 |
-| Recordatorios de llamadas por correo o en el celular | Calendario (.ics) con avisos y número en el menú del profesor | 7 |
+| Avisos en el celular (notificaciones push) | Avisos en el sitio, por correo y calendario (.ics) | Fase B |
+| Avisos de "nuevo video" y "examen pendiente" | Avisa la semana nueva, las actividades y la práctica; faltan esos dos | Fase B |
 | Enlace de Meet distinto para cada llamada | El profesor usa un enlace fijo; hace falta conectar la API de Google Calendar | Al tener cuenta de Google Workspace |
 | Duplicar cursos y evaluaciones | Pendiente | Fase B de la Etapa 2 |
 | Niveles A2 a C1 con contenido | La estructura existe; falta cargar el contenido | Fase B |
@@ -34,7 +32,6 @@
 | Eventos de la comunidad sin profesor | Los encuentros grupales con el profesor ya funcionan | Fase B |
 | Misiones grupales | Pendiente: necesitan conexión en tiempo real entre jugadores | Fase B |
 | Plaza 2D con otros jugadores caminando a la vez | La plaza de la ciudad lleva a la comunidad escrita | Fase B |
-| Avisos de comunidad por correo o en el celular | Solo números en el menú (invitaciones, mensajes sin leer, reportes) | 7 |
 | Chat en tiempo real | Los mensajes llegan cada 5 segundos | Al tener muchos alumnos |
 
 ## Comunidad: antes de abrir al público
@@ -42,6 +39,14 @@
 - [ ] El abogado debe revisar la verificación de edad. Hoy alcanza con que la persona confirme que tiene 18 años o más.
 - [ ] Definir quién modera y con qué frecuencia. Los reportes llegan al panel, pero no hay aviso por correo.
 - [ ] Un hablante nativo debe revisar las reglas de la plaza en hebreo.
+
+## Negocio: antes de cobrar
+
+- [ ] Elegir el servicio de pagos. Stripe no abre cuentas en Argentina; Lemon Squeezy deposita en Argentina y se ocupa de los impuestos de Israel.
+- [ ] Consultar con un contador cómo facturar desde Argentina a clientes de Israel.
+- [ ] Pasar Vercel al plan Pro (o a otro hosting): el plan gratuito no permite uso comercial.
+- [ ] Comprar un dominio y verificarlo en Resend para mandar correos de verdad.
+- [ ] Poner los precios y publicar los planes desde el panel.
 
 ## IA: antes de tener alumnos reales
 

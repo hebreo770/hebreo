@@ -35,6 +35,8 @@ export interface Booking {
   status: BookingStatus;
   /** Lo que el alumno quiere practicar. */
   studentNote: string;
+  /** Zona horaria del alumno al reservar: para los avisos y recordatorios. */
+  studentTimeZone: string | null;
   /** Objetivo sugerido al reservar, según su habilidad más floja. */
   goalSkill: Skill | null;
   cancelledBy: "student" | "teacher" | null;

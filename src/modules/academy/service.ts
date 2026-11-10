@@ -1,6 +1,11 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
-import type { AppUser } from "@/modules/users/repository";
+import { after } from "next/server";
+import { issueIfComplete } from "@/modules/certificates/service";
+import { notify } from "@/modules/notify/service";
+import { logError } from "@/modules/observability/logger";
+import { getUser, type AppUser } from "@/modules/users/repository";
+import { entitlementsFor } from "@/modules/billing/repository";
 import { adminDb } from "@/modules/firebase/admin";
 import { computeCourseAccess, findLesson, lessonCompleted, type CourseAccess } from "./access";
 import {
@@ -18,11 +23,12 @@ export const isStaff = (user: AppUser) => user.role === "teacher" || user.role =
 export async function courseAccessFor(user: AppUser, courseId: string): Promise<CourseAccess | null> {
   const tree = await getCourseTree(courseId);
   if (!tree || (tree.course.status !== "published" && !isStaff(user))) return null;
-  const [progress, overrides] = await Promise.all([
+  const [progress, overrides, entitlements] = await Promise.all([
     getProgressMap(user.uid, courseId),
     getWeekOverrides(user.uid),
+    entitlementsFor(user),
   ]);
-  return computeCourseAccess(tree, progress, overrides, isStaff(user));
+  return computeCourseAccess(tree, progress, overrides, isStaff(user), entitlements.limits.courseWeeks);
 }
 
 /** Busca una lección y comprueba que el usuario tenga permiso de verla. */
@@ -72,5 +78,20 @@ export async function markCompletedIfDone(uid: string, lessonId: string) {
   const progress = (await getProgressMap(uid, courseId)).get(lessonId) ?? null;
   if (lessonCompleted(tree.course, lesson, progress)) {
     await ref.update({ completedAt: FieldValue.serverTimestamp() });
+    // Después de responder: avisar si se abrió una semana y emitir el certificado si terminó el curso.
+    after(() => afterLessonCompleted(uid, courseId, lesson.weekId).catch((error) => logError("academy.afterLesson", error)));
   }
+}
+
+async function afterLessonCompleted(uid: string, courseId: string, weekId: string) {
+  const user = await getUser(uid);
+  if (!user) return;
+  const access = await courseAccessFor(user, courseId);
+  if (!access) return;
+  const index = access.weeks.findIndex((w) => w.week.id === weekId);
+  const next = access.weeks[index + 1];
+  if (index >= 0 && access.weeks[index].completed && next?.unlocked && !next.lessons.some((l) => l.progress)) {
+    await notify(uid, "week_unlocked", { week_es: next.week.title.es, week_he: next.week.title.he }, `/panel/curso/${courseId}`);
+  }
+  if (access.completedLessons === access.totalLessons) await issueIfComplete(uid, courseId);
 }

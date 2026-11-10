@@ -66,6 +66,7 @@ export function toBooking(snap: DocumentSnapshot): Booking | null {
     endAt: iso(d.endAt),
     status: ["booked", "cancelled", "done", "missed"].includes(d.status) ? d.status : "booked",
     studentNote: String(d.studentNote ?? ""),
+    studentTimeZone: typeof d.studentTimeZone === "string" ? d.studentTimeZone : null,
     goalSkill: asSkill(d.goalSkill),
     cancelledBy: d.cancelledBy === "student" || d.cancelledBy === "teacher" ? d.cancelledBy : null,
     cancelReason: String(d.cancelReason ?? ""),
@@ -144,6 +145,11 @@ export async function countSoonForTeacher(uid: string, now = Date.now()): Promis
   return snap.docs
     .map(toBooking)
     .filter((b) => b && new Date(b.endAt).getTime() > now && new Date(b.startAt).getTime() < now + 86_400_000).length;
+}
+
+/** Llamadas individuales del alumno en un mes (las canceladas no cuentan). */
+export function individualCallsInMonth(list: Booking[], month: string): number {
+  return list.filter((b) => b.kind === "individual" && b.status !== "cancelled" && b.startAt.slice(0, 7) === month).length;
 }
 
 // ---------- Actividades asignadas ----------

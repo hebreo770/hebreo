@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { sttEnabled, transcribe } from "@/modules/ai/speech";
 import { reserve } from "@/modules/ai/usage";
 import { getSessionUser } from "@/modules/auth/session";
+import { entitlementsFor } from "@/modules/billing/repository";
 import { listMissions, runsCol } from "@/modules/game/repository";
 import { logError } from "@/modules/observability/logger";
 
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   if (audio.length < 1000 || audio.length > MAX_BYTES || audio.toString("ascii", 0, 4) !== "RIFF") {
     return NextResponse.json({ error: "game.micError" }, { status: 400 });
   }
-  if (!(await reserve(user.uid, "voice"))) return NextResponse.json({ error: "game.voiceLimit" }, { status: 429 });
+  if (!(await reserve(user.uid, "voice", (await entitlementsFor(user)).limits.voicePerDay))) return NextResponse.json({ error: "game.voiceLimit" }, { status: 429 });
 
   // Las palabras de la misión ayudan a entender a quien recién empieza.
   const mission = (await listMissions()).find((m) => m.id === run.missionId);

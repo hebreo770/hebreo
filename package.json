@@ -20,7 +20,8 @@
     "contenido:a1": "tsx scripts/load-content.ts",
     "ia": "node scripts/ia-local.mjs",
     "local:ia": "concurrently --kill-others-on-fail -n ia,firebase,web,datos -c magenta,blue,green,yellow \"npm:ia\" \"npm:emulators\" \"npm:dev\" \"npm:seed:wait\"",
-    "ia:evaluar": "tsx scripts/ai-eval.ts"
+    "ia:evaluar": "tsx scripts/ai-eval.ts",
+    "avisos": "node scripts/avisos.mjs"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",

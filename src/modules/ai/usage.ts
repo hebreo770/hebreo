@@ -4,8 +4,8 @@ import { adminDb } from "@/modules/firebase/admin";
 import type { LlmResult } from "./llm";
 
 /**
- * Control de consumo de IA. Cada plan tendrá su propio límite (Etapa 7); por ahora se
- * configuran con variables de entorno. Si se pasa el límite, el juego sigue con reglas.
+ * Control de consumo de IA. Cada plan tiene su límite por persona; las variables de entorno
+ * ponen el tope general (por persona y total). Si se pasa el límite, el juego sigue con reglas.
  */
 export const LIMITS = {
   perUserPerDay: Number(process.env.AI_DAILY_TURNS_PER_USER ?? 80),
@@ -25,13 +25,15 @@ const usageDoc = (day = today()) => adminDb().collection("aiUsage").doc(day);
 type Kind = "turns" | "voice";
 
 /** Reserva un uso si hay cupo. Devuelve false si se alcanzó algún límite. */
-export async function reserve(uid: string, kind: Kind = "turns"): Promise<boolean> {
+export async function reserve(uid: string, kind: Kind = "turns", planLimit?: number): Promise<boolean> {
   const ref = usageDoc();
   return adminDb().runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data() ?? {};
     const userCount = data.users?.[uid]?.[kind] ?? 0;
     const total = data[kind] ?? 0;
-    const userLimit = kind === "turns" ? LIMITS.perUserPerDay : LIMITS.voicePerUserPerDay;
+    // El límite del plan manda, pero nunca supera el tope general de la variable de entorno.
+    const envLimit = kind === "turns" ? LIMITS.perUserPerDay : LIMITS.voicePerUserPerDay;
+    const userLimit = Math.min(planLimit ?? envLimit, envLimit);
     if (userCount >= userLimit || (kind === "turns" && total >= LIMITS.totalPerDay)) return false;
     tx.set(ref, { [kind]: FieldValue.increment(1), users: { [uid]: { [kind]: FieldValue.increment(1) } } }, { merge: true });
     return true;
@@ -52,6 +54,22 @@ export async function recordLlm(usage: LlmResult, ok: boolean) {
     },
     { merge: true },
   );
+}
+
+/** Lo que usó una persona hoy. */
+export async function userUsageToday(uid: string) {
+  const data = (await usageDoc().get()).data() ?? {};
+  return { turns: (data.users?.[uid]?.turns ?? 0) as number, voice: (data.users?.[uid]?.voice ?? 0) as number };
+}
+
+/** Uso de los últimos días, para las estadísticas. */
+export async function usageHistory(days = 7) {
+  const ids = Array.from({ length: days }, (_, i) => new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10));
+  const snaps = await adminDb().getAll(...ids.map((id) => usageDoc(id)));
+  return snaps.map((snap, i) => {
+    const d = snap.data() ?? {};
+    return { day: ids[i], turns: (d.turns ?? 0) as number, voice: (d.voice ?? 0) as number, costUsd: (d.costUsd ?? 0) as number };
+  });
 }
 
 export async function usageToday() {

@@ -102,7 +102,8 @@ export type BookError =
   | "calls.errorFull"
   | "calls.errorTooSoon"
   | "calls.errorHasUpcoming"
-  | "calls.errorNeedWeek";
+  | "calls.errorNeedWeek"
+  | "calls.errorPlan";
 
 export function canBook(input: {
   slot: SlotInfo;
@@ -111,12 +112,15 @@ export function canBook(input: {
   /** Ya tiene una llamada individual pendiente. */
   hasUpcomingIndividual: boolean;
   completedWeek: boolean;
+  /** El plan del alumno incluye este tipo de llamada y le quedan llamadas este mes. */
+  planAllows?: boolean;
 }): { ok: true } | { ok: false; error: BookError } {
   const { slot, now, settings } = input;
   const start = new Date(slot.startAt).getTime();
   if (slot.status !== "open" || start <= now) return { ok: false, error: "calls.errorUnavailable" };
   if (slot.booked >= slot.capacity) return { ok: false, error: "calls.errorFull" };
   if (start - now < settings.minNoticeHours * 3_600_000) return { ok: false, error: "calls.errorTooSoon" };
+  if (input.planAllows === false) return { ok: false, error: "calls.errorPlan" };
   if (slot.kind === "individual") {
     if (input.hasUpcomingIndividual) return { ok: false, error: "calls.errorHasUpcoming" };
     if (settings.requireWeek && !input.completedWeek) return { ok: false, error: "calls.errorNeedWeek" };

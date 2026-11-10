@@ -46,11 +46,13 @@ test("videollamadas: horarios en dos zonas, reserva, cambio, encuentro grupal, c
   // El alumno nuevo, en Israel: con la condición por defecto, primero tiene que completar una semana.
   const studentContext = await contextIn(browser, IL, opts);
   const student = await studentContext.newPage();
-  await signup(student, studentName, uniqueEmail("dafna"));
+  const studentEmail = uniqueEmail("dafna");
+  await signup(student, studentName, studentEmail);
   await expect(student).toHaveURL(/panel\/alumno/);
   await zoneSynced(studentContext, IL);
   await student.goto("/es/panel/llamadas");
-  await expect(student.getByTestId("need-week")).toBeVisible();
+  // Con el plan gratuito no hay llamadas individuales.
+  await expect(student.getByTestId("plan-calls")).toContainText("no incluye videollamadas individuales");
 
   // El profesor, en Buenos Aires: carga su sala y ofrece horarios.
   const teacherContext = await contextIn(browser, AR, opts);
@@ -84,11 +86,20 @@ test("videollamadas: horarios en dos zonas, reserva, cambio, encuentro grupal, c
   await expect(slotForm.getByRole("status")).toHaveText("Listo: 1 horarios nuevos.");
   await expect(teacher.getByTestId("my-slot").filter({ hasText: groupTitle })).toBeVisible();
 
-  // El administrador decide que no hace falta la semana completa.
   const adminContext = await contextIn(browser, AR, opts);
   const admin = await adminContext.newPage();
   await login(admin, ADMIN);
   await expect(admin).toHaveURL(/panel\/admin/);
+  // Le asigna el plan con profesor; con la condición por defecto, igual le falta completar una semana.
+  await admin.goto("/es/panel/admin/planes");
+  const assign = admin.getByTestId("assign-plan");
+  await assign.getByLabel("Correo del alumno").fill(studentEmail);
+  await assign.getByLabel("Plan").selectOption({ label: "Academia + Profesor" });
+  await assign.getByRole("button", { name: "Asignar" }).click();
+  await expect(assign.getByRole("status")).toHaveText("Plan asignado.");
+  await student.goto("/es/panel/llamadas");
+  await expect(student.getByTestId("need-week")).toBeVisible();
+  // El administrador decide que no hace falta la semana completa.
   await setRequireWeek(admin, false);
 
   try {
@@ -131,6 +142,13 @@ test("videollamadas: horarios en dos zonas, reserva, cambio, encuentro grupal, c
     await student.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
     await expect(group).toContainText("Anotado");
     await expect(student.getByTestId("upcoming-call")).toHaveCount(2);
+
+    // Al profesor le llegan los avisos de la reserva y del cambio, con la hora de Buenos Aires.
+    await teacher.goto("/es/panel/avisos");
+    // (También llega el aviso del encuentro grupal: se busca el de la hora de la llamada individual.)
+    await expect(teacher.getByTestId("notification").filter({ hasText: `${studentName} reservó una llamada` }).filter({ hasText: hour })).toHaveCount(1);
+    await expect(teacher.getByTestId("notification").filter({ hasText: `${studentName} reservó una llamada` }).filter({ hasText: groupHour })).toHaveCount(1);
+    await expect(teacher.getByTestId("notification").filter({ hasText: `${studentName} pasó la llamada` }).filter({ hasText: hour })).toHaveCount(1);
 
     // El profesor ve la llamada, con el objetivo y lo que el alumno quiere practicar.
     await teacher.goto("/es/panel/profesor/agenda");
