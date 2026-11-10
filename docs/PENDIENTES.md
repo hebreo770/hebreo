@@ -20,8 +20,9 @@
 | Editor visual de misiones para el administrador | Las misiones se cargan desde `scripts/content/missions.ts` | Fase B |
 | Días 3 a 7 de la primera temporada | Están el Día 1 y el Día 2; el café ya se abre pero su misión falta | Fase B |
 | Arte definitivo del juego | Ilustración vectorial propia y figuras simples en el mapa | Al definir presupuesto |
-| Reservar videollamada al terminar la semana | Pendiente | 6 |
-| Asignar actividades especiales | El profesor puede abrir o cerrar semanas y pedir que se repita una lección | 6 |
+| Cantidad de llamadas según el plan | Hoy alcanza con la semana completa (si el administrador la exige) y una llamada individual pendiente a la vez | 7 |
+| Recordatorios de llamadas por correo o en el celular | Calendario (.ics) con avisos y número en el menú del profesor | 7 |
+| Enlace de Meet distinto para cada llamada | El profesor usa un enlace fijo; hace falta conectar la API de Google Calendar | Al tener cuenta de Google Workspace |
 | Duplicar cursos y evaluaciones | Pendiente | Fase B de la Etapa 2 |
 | Niveles A2 a C1 con contenido | La estructura existe; falta cargar el contenido | Fase B |
 | Audio en las preguntas de escuchar de las evaluaciones | Las lee la voz del navegador; falta usar la voz de Piper | Fase B |
@@ -30,7 +31,7 @@
 | Presentación del profesor | Texto general, sin datos personales | Cuando definas quién enseña |
 | Errores del navegador en el registro | Solo se guardan los del servidor | 8 |
 | Copias automáticas | Copia manual con `npm run backup` | Al pasar a un plan pago |
-| Encuentros grupales con el profesor y eventos de la comunidad | Pendiente: van con la agenda | 6 |
+| Eventos de la comunidad sin profesor | Los encuentros grupales con el profesor ya funcionan | Fase B |
 | Misiones grupales | Pendiente: necesitan conexión en tiempo real entre jugadores | Fase B |
 | Plaza 2D con otros jugadores caminando a la vez | La plaza de la ciudad lleva a la comunidad escrita | Fase B |
 | Avisos de comunidad por correo o en el celular | Solo números en el menú (invitaciones, mensajes sin leer, reportes) | 7 |

@@ -3,6 +3,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PanelNav, type PanelLink } from "@/components/PanelNav";
 import { panelPath, type Role } from "@/modules/auth/roles";
 import { requireUser } from "@/modules/auth/session";
+import { countSoonForTeacher } from "@/modules/calls/repository";
 import { countOpenReports, getMember, inboxCounts } from "@/modules/community/repository";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import type { MessageKey } from "@/modules/i18n/messages";
@@ -21,9 +22,10 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
   const t = await getTranslator(locale);
   const moderator = user.role === "teacher" || user.role === "admin";
   const member = await getMember(user.uid);
-  const [inbox, reports] = await Promise.all([
+  const [inbox, reports, soonCalls] = await Promise.all([
     member ? inboxCounts(user.uid).catch(() => null) : null,
     moderator ? countOpenReports().catch(() => 0) : 0,
+    moderator ? countSoonForTeacher(user.uid).catch(() => 0) : 0,
   ]);
 
   const links: PanelLink[] = [
@@ -32,7 +34,11 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
       ? ([
           { href: `/${locale}/panel/curso`, label: t("panel.navLearn"), icon: "book" },
           { href: `/${locale}/panel/juego`, label: t("panel.navCity"), icon: "map" },
+          { href: `/${locale}/panel/llamadas`, label: t("panel.navCalls"), icon: "calendar" },
         ] satisfies PanelLink[])
+      : []),
+    ...(moderator
+      ? ([{ href: `/${locale}/panel/profesor/agenda`, label: t("panel.navAgenda"), icon: "calendar", count: soonCalls }] satisfies PanelLink[])
       : []),
     ...(user.role === "admin"
       ? ([

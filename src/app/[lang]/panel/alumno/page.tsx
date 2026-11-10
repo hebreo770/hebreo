@@ -5,6 +5,10 @@ import { getGameState, listMissions } from "@/modules/game/repository";
 import { courseAccessFor } from "@/modules/academy/service";
 import { ContinueCard } from "@/modules/academy/ui";
 import { requireRole } from "@/modules/auth/session";
+import { activityDescriber, buildSkillReport } from "@/modules/calls/report";
+import { studentAssignments, studentBookings } from "@/modules/calls/repository";
+import { requestNow, requestTimeZone, timeFormats } from "@/modules/calls/time";
+import { activityText } from "@/modules/calls/ui";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import { localeFrom } from "@/modules/i18n/params";
 
@@ -17,6 +21,33 @@ export default async function StudentPanel({ params }: PageProps<"/[lang]/panel/
   const [game, missions] = await Promise.all([getGameState(user.uid), listMissions()]);
   const level = levelFor(game.xp);
   const next = nextMission(game, missions);
+
+  // Próxima llamada y actividades: primero las que asignó el profesor, después las automáticas.
+  const [bookings, assignments, skills, describe, tz] = await Promise.all([
+    studentBookings(user.uid, 10),
+    studentAssignments(user.uid, 10),
+    buildSkillReport(user.uid, locale),
+    activityDescriber(locale),
+    requestTimeZone(),
+  ]);
+  const f = timeFormats(locale, tz);
+  const now = await requestNow();
+  const nextCall = bookings
+    .filter((b) => b.status === "booked" && new Date(b.endAt).getTime() > now)
+    .sort((a, b) => a.startAt.localeCompare(b.startAt))[0];
+  const recommended = [
+    ...assignments
+      .filter((a) => a.status === "pending")
+      .slice(0, 3)
+      .map((a) => ({ key: a.id, text: activityText(t, describe, a.kind, a.targetId, a.skill), href: describe(a.kind, a.targetId).href, fromTeacher: true, teacherName: a.teacherName })),
+    ...skills.suggestions.map((s) => ({
+      key: `${s.kind}-${s.targetId}`,
+      text: activityText(t, describe, s.kind, s.targetId, s.skill),
+      href: describe(s.kind, s.targetId).href,
+      fromTeacher: false,
+      teacherName: "",
+    })),
+  ].slice(0, 4);
 
   return (
     <div className="animate-fade-up">
@@ -50,6 +81,34 @@ export default async function StudentPanel({ params }: PageProps<"/[lang]/panel/
         </div>
         <Link href={`/${locale}/panel/juego`} className="btn bg-sun text-ink hover:bg-paper">{t("game.cityEnter")}</Link>
       </section>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <section className="card flex flex-col bg-white p-5" data-testid="next-call-card">
+          <h2 className="font-display text-2xl">{t("calls.nextCallTitle")}</h2>
+          {nextCall ? (
+            <>
+              <p className="mt-1 font-semibold first-letter:uppercase">{f.full(nextCall.startAt)}</p>
+              <p className="text-ink-soft">{nextCall.kind === "group" ? nextCall.title : t("calls.withTeacher", { name: nextCall.teacherName })}</p>
+            </>
+          ) : (
+            <p className="mt-1 flex-1 text-ink-soft">{t("calls.nextCallNone")}</p>
+          )}
+          <Link href={`/${locale}/panel/llamadas`} className="btn btn-ghost mt-3 self-start">{t(nextCall ? "calls.seeCalls" : "calls.bookCall")}</Link>
+        </section>
+        <section className="card bg-white p-5" data-testid="recommended">
+          <h2 className="font-display text-2xl">{t("calls.recommendedTitle")}</h2>
+          <ul className="mt-2 space-y-2">
+            {recommended.map((item) => (
+              <li key={item.key}>
+                <Link href={item.href} className="flex items-start gap-2 font-medium underline-offset-4 hover:underline">
+                  <span aria-hidden="true" className={item.fromTeacher ? "text-stamp" : "text-sea"}>{item.fromTeacher ? "●" : "★"}</span>
+                  <span>{item.text}{item.fromTeacher && <span className="block text-xs font-normal text-ink-soft">{t("calls.assignedBy", { name: item.teacherName })}</span>}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       <section className="card mt-6 flex flex-wrap items-center gap-4 bg-white p-5" data-testid="community-card">
         <div className="min-w-0 flex-1">

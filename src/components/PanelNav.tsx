@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export type PanelIcon = "home" | "profile" | "users" | "translations" | "book" | "video" | "map" | "chat" | "shield";
+export type PanelIcon = "home" | "profile" | "users" | "translations" | "book" | "video" | "map" | "chat" | "shield" | "calendar";
 
 export interface PanelLink {
   href: string;
@@ -34,12 +34,13 @@ const ICONS: Record<PanelIcon, string> = {
   video: "M3 6a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2zm14 4l4-3v10l-4-3z",
   map: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zm0 0v14m6-12v14",
   chat: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v5m8-5v5m-6 6h4",
   shield: "M12 3l8 3v6c0 4.500-3.400 8-8 9-4.600-1-8-4.500-8-9V6zm-3 9l2 2 4-4",
   translations: "M3 5h11M8.500 3v2m3 0c-1 5-4 8-8 10m1.500-7c1 3 4 5.500 7 7m1 6l4.500-10L22 21m-7.500-3h7",
 };
 
 function Icon({ name }: { name: PanelIcon }) {
-  const stroked = name === "translations" || name === "map" || name === "chat" || name === "shield";
+  const stroked = name === "translations" || name === "map" || name === "chat" || name === "shield" || name === "calendar";
   return (
     <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">
       <path

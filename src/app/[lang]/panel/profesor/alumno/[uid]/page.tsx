@@ -5,6 +5,10 @@ import { NoteForm, RepeatLesson, WeekControl } from "@/modules/academy/TeacherCo
 import { LessonStateIcon, ProgressBar } from "@/modules/academy/ui";
 import { TeacherGameSection } from "@/modules/game/TeacherGameSection";
 import { requireRole } from "@/modules/auth/session";
+import { AssignForm } from "@/modules/calls/forms";
+import { activityDescriber, buildSkillReport } from "@/modules/calls/report";
+import { studentAssignments } from "@/modules/calls/repository";
+import { SkillBars, activityOptions, activityText } from "@/modules/calls/ui";
 import { LOCALE_META } from "@/modules/i18n/config";
 import { getDictionary, translatorFor } from "@/modules/i18n/dictionary";
 import { pickMessages } from "@/modules/i18n/format";
@@ -20,7 +24,12 @@ export default async function StudentReportPage({ params }: PageProps<"/[lang]/p
 
   const messages = await getDictionary(locale);
   const t = translatorFor(messages);
-  const report = await buildStudentReport(uid, locale);
+  const [report, skills, assignments, describe] = await Promise.all([
+    buildStudentReport(uid, locale),
+    buildSkillReport(uid, locale),
+    studentAssignments(uid, 10),
+    activityDescriber(locale),
+  ]);
   const controls = pickMessages(messages, "teacher.", "common.");
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
@@ -40,6 +49,30 @@ export default async function StudentReportPage({ params }: PageProps<"/[lang]/p
             <dd className="font-display text-3xl">{student.stats?.quizAverage != null ? `${student.stats.quizAverage}%` : "—"}</dd>
           </div>
         </dl>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="card bg-white p-5">
+          <h2 className="font-display text-xl">{t("calls.skillsTitle")}</h2>
+          <p className="mb-4 text-sm text-ink-soft">{t("calls.skillsText")}</p>
+          <SkillBars skills={skills.skills} t={t} weakest={skills.weakest} />
+        </section>
+        <section className="card bg-white p-5">
+          <h2 className="font-display text-xl">{t("calls.tasksTeacherTitle")}</h2>
+          <div className="mt-3">
+            <AssignForm m={pickMessages(messages, "calls.", "common.")} studentUid={uid} options={activityOptions(t, describe, skills.suggestions)} />
+          </div>
+          {assignments.length > 0 && (
+            <ul className="mt-4 space-y-2" data-testid="teacher-assignments">
+              {assignments.map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-2 rounded-xl bg-paper p-3 text-sm">
+                  <span>{activityText(t, describe, a.kind, a.targetId, a.skill)}{a.note && <span className="block text-ink-soft" dir="auto">{a.note}</span>}</span>
+                  <span className={`badge shrink-0 ${a.status === "done" ? "bg-sea/15 text-sea-deep" : ""}`}>{t(a.status === "done" ? "calls.doneLabel" : "calls.pendingLabel")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

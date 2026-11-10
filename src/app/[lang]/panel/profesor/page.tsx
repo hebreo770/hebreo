@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
+import { teacherBookings } from "@/modules/calls/repository";
+import { requestNow, requestTimeZone, timeFormats } from "@/modules/calls/time";
 import { LOCALE_META } from "@/modules/i18n/config";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import { localeFrom } from "@/modules/i18n/params";
@@ -7,10 +9,15 @@ import { listUsers } from "@/modules/users/repository";
 
 export default async function TeacherPanel({ params }: PageProps<"/[lang]/panel/profesor">) {
   const locale = await localeFrom(params);
-  await requireRole(locale, ["teacher", "admin"]);
+  const user = await requireRole(locale, ["teacher", "admin"]);
   const t = await getTranslator(locale);
-  const students = await listUsers({ role: "student" });
+  const [students, bookings, tz] = await Promise.all([listUsers({ role: "student" }), teacherBookings(user.uid), requestTimeZone()]);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const f = timeFormats(locale, tz);
+  const now = await requestNow();
+  const active = bookings.filter((b) => b.status === "booked");
+  const next = active.filter((b) => new Date(b.endAt).getTime() > now).sort((a, b) => a.startAt.localeCompare(b.startAt))[0];
+  const toClose = active.filter((b) => new Date(b.startAt).getTime() <= now && new Date(b.endAt).getTime() <= now).length;
 
   return (
     <div className="animate-fade-up">
@@ -57,7 +64,18 @@ export default async function TeacherPanel({ params }: PageProps<"/[lang]/panel/
         )}
       </section>
 
-      <p className="mt-5 rounded-xl border-2 border-dashed border-line p-4 text-ink-soft">{t("teacher.nextUp")}</p>
+      <section className="card mt-6 flex flex-wrap items-center gap-4 bg-ink p-5 text-paper" data-testid="agenda-card">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-2xl">{t("calls.agendaTitle")}</h2>
+          {next ? (
+            <p className="text-paper/80">{t("calls.teacherNext", { name: next.studentName, when: f.full(next.startAt) })}</p>
+          ) : (
+            <p className="text-paper/80">{t("calls.teacherNoUpcoming")}</p>
+          )}
+          {toClose > 0 && <p className="mt-1 font-semibold text-sun">{t("calls.toCloseCount", { n: toClose })}</p>}
+        </div>
+        <Link href={`/${locale}/panel/profesor/agenda`} className="btn bg-sun text-ink hover:bg-paper">{t("calls.openAgenda")}</Link>
+      </section>
     </div>
   );
 }

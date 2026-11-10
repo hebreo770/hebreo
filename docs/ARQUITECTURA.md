@@ -74,6 +74,11 @@ Los módulos futuros (academia, juego, IA, comunidad, profesor, pagos) se agrega
 | `conversations`, con `messages` | Mensajes privados entre dos personas que aceptaron practicar |
 | `reports` | Reportes de publicaciones, comentarios o personas |
 | `rateLimits` | Contadores contra el spam |
+| `teachers` | Enlace de la sala de videollamada y zona horaria de cada profesor |
+| `slots` | Horarios que ofrece el profesor, individuales o grupales |
+| `bookings` | Reservas: alumno, horario, objetivo, estado, observaciones |
+| `assignments` | Actividades de refuerzo asignadas por el profesor |
+| `settings/calls` | Condiciones para reservar que elige el administrador |
 
 ## Traducciones
 
@@ -121,3 +126,12 @@ Los textos originales están en `src/modules/i18n/messages/`. Lo editado desde e
 - **Moderación:** con 3 reportes de personas distintas, el contenido se oculta solo hasta que lo revise el profesor o el administrador. Pueden ocultar contenido o limitar una cuenta por 7 días, y cada decisión queda en `auditLog`.
 - **Desafíos:** los publica el profesor en los dos idiomas. Cada alumno responde una vez por desafío y gana 10 puntos; el primero le da una insignia. Compartir logros solo funciona con insignias que la persona tiene de verdad.
 - **Plaza de la ciudad:** está abierta desde el principio y su puerta lleva a la comunidad.
+
+## Profesor y videollamadas
+
+- **Zonas horarias:** todo se guarda en hora universal. El navegador informa su zona en una cookie y cada persona ve los horarios en su hora local. El profesor carga los horarios en su propia hora; `zonedToUtc` tiene en cuenta el horario de verano y rechaza las horas que no existen.
+- **Sala:** el profesor carga un enlace fijo de Google Meet, Zoom, Teams o Jitsi. La página nunca lo muestra: el botón pasa por `/api/llamadas/[id]/entrar`, que lo entrega solo a quien reservó (o a su profesor) y solo desde 15 minutos antes hasta el final. Crear un enlace distinto por llamada requiere conectar la API de Google Calendar.
+- **Reservas:** se hacen en una transacción, así dos alumnos no pueden quedarse con el mismo horario. Reglas en `src/modules/calls/rules.ts`, con pruebas propias: una llamada individual pendiente a la vez, anticipación mínima, cancelación y cambio hasta unas horas antes y, si el administrador lo pide, una semana completa del curso antes de la primera llamada.
+- **Recordatorios:** el alumno puede agregar la llamada a su calendario (archivo .ics) con avisos un día antes y 30 minutos antes. El menú del profesor muestra las llamadas de las próximas 24 horas. Los avisos por correo llegan en la Etapa 7.
+- **Informe previo:** `src/modules/calls/skills.ts` calcula comprensión, vocabulario, construcción de frases y pronunciación a partir de las preguntas de las evaluaciones y de los turnos del juego. La habilidad más floja (con al menos 5 datos) es el objetivo sugerido de la llamada.
+- **Después de la llamada:** el profesor marca la asistencia, escribe observaciones (que también quedan en el seguimiento del alumno) y elige una actividad de refuerzo. El alumno la ve en su inicio y en Videollamadas; las actividades automáticas salen del mismo cálculo.

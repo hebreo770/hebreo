@@ -14,6 +14,8 @@ export function ConfirmForm(props: {
   confirmLabel: string;
   cancelLabel: string;
   children?: ReactNode;
+  /** Campos dentro de la ventana de confirmación (por ejemplo, el motivo). */
+  dialogFields?: ReactNode;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -35,6 +37,7 @@ export function ConfirmForm(props: {
       <dialog ref={dialogRef} className="m-auto w-[min(92vw,26rem)] rounded-2xl p-6 text-ink shadow-card backdrop:bg-ink/50">
         <h2 className="font-display text-2xl">{props.title}</h2>
         <p className="mt-2 text-ink-soft">{props.text}</p>
+        {props.dialogFields && <div className="mt-4">{props.dialogFields}</div>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className="btn btn-ghost btn-small" onClick={() => dialogRef.current?.close()}>
             {props.cancelLabel}

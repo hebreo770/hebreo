@@ -48,6 +48,8 @@ export interface RunTurn {
   text: string;
   errorType: string;
   advanced: boolean;
+  /** El alumno lo dijo con el micrófono. */
+  voice?: boolean;
 }
 
 export async function recentRuns(uid: string, limit = 10) {

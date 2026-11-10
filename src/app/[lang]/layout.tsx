@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Rubik, Suez_One } from "next/font/google";
 import "../globals.css";
+import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { DEFAULT_LOCALE, hasLocale, LOCALE_META } from "@/modules/i18n/config";
 import { getTranslator } from "@/modules/i18n/dictionary";
 
@@ -22,9 +23,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html
       lang={locale}
       dir={LOCALE_META[locale].dir}
+      data-scroll-behavior="smooth"
       className={`${rubik.variable} ${suez.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <TimeZoneSync />
+        {children}
+      </body>
     </html>
   );
 }

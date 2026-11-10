@@ -2,7 +2,7 @@
 
 Academia de español para hebreohablantes: cursos, juego, personajes con IA, comunidad y profesor real.
 
-**Estado actual: Etapa 5, comunidad.** Además de las cuentas, los roles, los dos idiomas y la página pública, ya funcionan:
+**Estado actual: Etapa 6, profesor y videollamadas.** Además de las cuentas, los roles, los dos idiomas y la página pública, ya funcionan:
 
 - Cursos organizados por nivel, semana y lección.
 - Videos protegidos que se suben desde el panel.
@@ -16,6 +16,9 @@ Academia de español para hebreohablantes: cursos, juego, personajes con IA, com
 - La plaza, una comunidad solo para mayores de 18: publicaciones en español, comentarios, aplausos, logros compartidos y desafíos que dan puntos.
 - Invitaciones para practicar y mensajes privados, que solo se habilitan si las dos personas aceptan.
 - Bloqueos, reportes, límites contra el spam y un panel de moderación para el profesor y el administrador.
+- Agenda del profesor con horarios individuales y encuentros grupales. El alumno reserva, cancela o cambia el horario, y cada uno ve las horas en su zona horaria.
+- Videollamadas con el enlace de Google Meet o Zoom del profesor, que se entrega solo a quien reservó y desde 15 minutos antes. También se pueden agregar al calendario con recordatorios.
+- Informe previo a cada llamada (nivel, habilidades, última misión, objetivo sugerido), observaciones después de la llamada y actividades de refuerzo personalizadas.
 
 Si la IA está apagada o falla, los personajes siguen funcionando con reglas.
 
@@ -66,6 +69,13 @@ Hacen falta dos alumnos. Usá una ventana normal y otra privada para tener dos s
 2. Publicá algo, respondé el desafío «Presentate» y aplaudí o comentá lo que publicó el otro.
 3. Desde el perfil de uno, invitá al otro a practicar. El otro acepta en **Compañeros** y ya pueden escribirse en **Mensajes**.
 4. Reportá una publicación y entrá como profesor a **Moderación** para ocultarla o limitar la cuenta.
+
+### Probar las videollamadas
+
+1. Entrá como profesor y abrí **Agenda**. Pegá el enlace de tu sala de Google Meet y ofrecé uno o más horarios.
+2. Un alumno nuevo primero tiene que completar una semana del curso. Para probar rápido, entrá como administrador a **Agenda** y desmarcá esa condición.
+3. Entrá como alumno, abrí **Videollamadas** y reservá. Desde ahí también podés cambiar el horario, cancelar o agregarlo a tu calendario.
+4. Como profesor, tocá **Preparar** para ver el informe. Cuando la llamada empieza, aparece el botón para entrar; al terminar, cargá las observaciones y una actividad de refuerzo.
 
 ### Cambiar el nombre de la academia
 
