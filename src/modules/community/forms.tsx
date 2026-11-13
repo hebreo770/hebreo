@@ -22,7 +22,7 @@ const initial: CommunityState = { status: "idle", n: 0 };
 
 function Feedback({ state, m, okKey }: { state: CommunityState; m: Messages; okKey?: string }) {
   if (state.status === "error" && state.error) {
-    return <p role="alert" className="rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m[state.error] ?? m["common.error"]}</p>;
+    return <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{m[state.error] ?? m["common.error"]}</p>;
   }
   if (state.status === "ok" && okKey) {
     return <p role="status" className="rounded-lg bg-sea/10 p-3 text-sm font-medium text-sea-deep">{m[okKey]}</p>;

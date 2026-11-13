@@ -74,7 +74,7 @@ export function DeleteLesson({ lessonId, courseHref, messages: m }: { lessonId: 
       hidden={{ lessonId }}
       disabled={pending}
       triggerLabel={m["lessonEdit.delete"]}
-      triggerClassName="btn btn-ghost btn-small text-stamp-deep"
+      triggerClassName="btn btn-ghost btn-small text-danger-deep"
       title={m["lessonEdit.confirmDeleteTitle"]}
       text={m["lessonEdit.confirmDeleteText"]}
       confirmLabel={m["common.confirm"]}

@@ -58,7 +58,7 @@ export default async function CommunityLayout({ children, params }: LayoutProps<
         ]}
       />
       {isMuted(member) && (
-        <p role="status" className="rounded-xl bg-stamp/10 p-4 font-medium text-stamp-deep" data-testid="muted-notice">
+        <p role="status" className="rounded-xl bg-danger/10 p-4 font-medium text-danger-deep" data-testid="muted-notice">
           {member.mutedUntil
             ? t("community.mutedUntil", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(member.mutedUntil)) })
             : t("community.mutedForever")}

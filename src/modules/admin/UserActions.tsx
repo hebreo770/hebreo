@@ -56,7 +56,7 @@ export function UserActions(props: {
           action={blockAction}
           hidden={{ uid: props.uid, blocked: String(!props.blocked) }}
           triggerLabel={props.blocked ? m["users.unblock"] : m["users.block"]}
-          triggerClassName={props.blocked ? "btn btn-ghost btn-small" : "btn btn-ghost btn-small text-stamp-deep"}
+          triggerClassName={props.blocked ? "btn btn-ghost btn-small" : "btn btn-ghost btn-small text-danger-deep"}
           disabled={blockPending}
           title={props.blocked ? m["users.confirmUnblockTitle"] : m["users.confirmBlockTitle"]}
           text={formatMessage(props.blocked ? m["users.confirmUnblockText"] : m["users.confirmBlockText"], { name: props.name })}
@@ -64,7 +64,7 @@ export function UserActions(props: {
           cancelLabel={m["common.cancel"]}
         />
       </div>
-      {error && <p role="alert" className="text-sm font-medium text-stamp-deep">{m[error]}</p>}
+      {error && <p role="alert" className="text-sm font-medium text-danger-deep">{m[error]}</p>}
     </div>
   );
 }

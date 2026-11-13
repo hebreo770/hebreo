@@ -13,7 +13,7 @@ const initialRedeem: RedeemState = { status: "idle", n: 0 };
 
 function Feedback({ state, m, okText }: { state: BillingState; m: Messages; okText?: string }) {
   if (state.status === "error" && state.error) {
-    return <p role="alert" className="rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m[state.error] ?? m["common.error"]}</p>;
+    return <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{m[state.error] ?? m["common.error"]}</p>;
   }
   if (state.status === "ok" && okText) return <p role="status" className="rounded-lg bg-sea/10 p-3 text-sm font-medium text-sea-deep">{okText}</p>;
   return null;

@@ -104,7 +104,7 @@ export function Chat(props: { m: Messages; locale: Locale; conversationId: strin
       ) : (
         <p className="border-t border-line p-4 text-center text-ink-soft">{m["community.chatClosed"]}</p>
       )}
-      {error && <p role="alert" className="mx-3 mb-3 rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m[error] ?? m["common.error"]}</p>}
+      {error && <p role="alert" className="mx-3 mb-3 rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{m[error] ?? m["common.error"]}</p>}
     </div>
   );
 }

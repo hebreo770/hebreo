@@ -22,7 +22,7 @@ export default async function CertificatePage({ params }: PageProps<"/[lang]/cer
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4 md:p-8 print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <p className={`rounded-full px-4 py-2 font-semibold ${valid ? "bg-sea/15 text-sea-deep" : "bg-stamp/10 text-stamp-deep"}`} data-testid="certificate-status">
+        <p className={`rounded-full px-4 py-2 font-semibold ${valid ? "bg-sea/15 text-sea-deep" : "bg-danger/10 text-danger-deep"}`} data-testid="certificate-status">
           {valid ? `✓ ${t("certificate.valid")}` : t("certificate.revoked")}
         </p>
         {valid && <PrintButton label={t("certificate.download")} />}
@@ -34,7 +34,7 @@ export default async function CertificatePage({ params }: PageProps<"/[lang]/cer
         aria-label={t("certificate.title")}
       >
         {!valid && (
-          <p className="absolute inset-0 flex items-center justify-center font-display text-6xl text-stamp/30 -rotate-12" aria-hidden="true">
+          <p className="absolute inset-0 flex items-center justify-center font-display text-6xl text-danger/30 -rotate-12" aria-hidden="true">
             {t("certificate.revoked")}
           </p>
         )}

@@ -289,7 +289,7 @@ export function MissionView(props: {
               </ol>
             </div>
             <p className="flex gap-2 rounded-2xl bg-sun/15 p-3 text-sm"><span aria-hidden="true">💡</span>{m["game.howToTalk"]}</p>
-            {error && <p role="alert" className="rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m[error] ?? m["common.error"]}</p>}
+            {error && <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{m[error] ?? m["common.error"]}</p>}
           </div>
         </div>
         <div className="border-t border-line bg-paper p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -419,7 +419,7 @@ export function MissionView(props: {
             )}
             <div ref={endRef} />
           </div>
-          {error && <p role="alert" className="mx-4 mb-2 rounded-lg bg-stamp/10 p-2 text-sm font-medium text-stamp-deep">{m[error] ?? m["common.error"]}</p>}
+          {error && <p role="alert" className="mx-4 mb-2 rounded-lg bg-danger/10 p-2 text-sm font-medium text-danger-deep">{m[error] ?? m["common.error"]}</p>}
           {heard && <p className="border-t border-line bg-sun/15 px-4 py-1.5 text-sm font-semibold" data-testid="heard">{m["game.heard"]}</p>}
 
           <form onSubmit={send} className="border-t border-line bg-white p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">

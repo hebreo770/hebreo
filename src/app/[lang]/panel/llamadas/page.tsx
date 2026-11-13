@@ -65,7 +65,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
       </div>
 
       {query.sala === "cerrada" && <p role="status" className="rounded-xl bg-sun/20 p-4 font-medium">{t("calls.roomClosed")}</p>}
-      {query.sala === "sin-enlace" && <p role="status" className="rounded-xl bg-stamp/10 p-4 font-medium text-stamp-deep">{t("calls.roomNoLink")}</p>}
+      {query.sala === "sin-enlace" && <p role="status" className="rounded-xl bg-danger/10 p-4 font-medium text-danger-deep">{t("calls.roomNoLink")}</p>}
 
       {/* Próximas llamadas */}
       <section aria-labelledby="next-title" className="space-y-3">
@@ -237,7 +237,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/[l
                 <span>
                   <span className="block font-semibold first-letter:uppercase">{f.short(b.startAt)} · {b.kind === "group" ? b.title : b.teacherName}</span>
                   {b.status === "cancelled" && b.cancelledBy === "teacher" && (
-                    <span className="text-sm text-stamp-deep">{t("calls.cancelledByTeacher")}{b.cancelReason ? `: ${b.cancelReason}` : ""}</span>
+                    <span className="text-sm text-danger-deep">{t("calls.cancelledByTeacher")}{b.cancelReason ? `: ${b.cancelReason}` : ""}</span>
                   )}
                 </span>
                 <StatusBadge status={b.status} t={t} />

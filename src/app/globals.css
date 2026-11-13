@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
-/* Identidad "pasaporte": papel cálido, tinta azul, sellos rojos, sol y mar. */
+/* Identidad: papel cálido, tinta azul oscuro y el azul del logo (Español para viajeros), con sol y mar.
+   "stamp" es el color de la marca (botones, sellos, destacados); "danger" queda en rojo solo para errores. */
 @theme {
   --color-paper: #fbf4e6;
   --color-paper-deep: #f2e6cf;
   --color-line: #dfd0b4;
   --color-ink: #15233f;
   --color-ink-soft: #4b5772;
-  --color-stamp: #c33a22;
-  --color-stamp-deep: #9c2c18;
+  --color-stamp: #035fe4;
+  --color-stamp-deep: #0247b3;
+  --color-danger: #c33a22;
+  --color-danger-deep: #9c2c18;
   --color-sun: #f5b62e;
   --color-sea: #0f7a74;
   --color-sea-deep: #0a5855;

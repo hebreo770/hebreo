@@ -92,7 +92,7 @@ function FormShell(props: {
     <form onSubmit={props.onSubmit} noValidate className="space-y-4">
       {props.children}
       {props.error && (
-        <p role="alert" className="rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{props.error}</p>
+        <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{props.error}</p>
       )}
       <button type="submit" disabled={props.busy} className="btn btn-primary w-full">
         {props.busy ? props.busyLabel : props.submitLabel}
@@ -280,7 +280,7 @@ export function ResetForm({ locale, messages: m, oobCode }: FormProps & { oobCod
   if (status === "invalid") {
     return (
       <div className="space-y-3">
-        <p role="alert" className="rounded-lg bg-stamp/10 p-3 font-medium text-stamp-deep">{m["auth.resetInvalid"]}</p>
+        <p role="alert" className="rounded-lg bg-danger/10 p-3 font-medium text-danger-deep">{m["auth.resetInvalid"]}</p>
         <Link href={`/${locale}/recuperar`} className="btn btn-primary w-full">{m["auth.requestNew"]}</Link>
       </div>
     );

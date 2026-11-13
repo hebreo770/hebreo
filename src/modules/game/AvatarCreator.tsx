@@ -67,7 +67,7 @@ export function AvatarCreator({ initial, messages: m, onSaved }: { initial: Avat
               ))}
             </div>
           </fieldset>
-          {error && <p role="alert" className="mt-4 rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m["common.error"]}</p>}
+          {error && <p role="alert" className="mt-4 rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{m["common.error"]}</p>}
           <button type="button" onClick={() => void save()} disabled={busy} className="btn btn-primary mt-6 min-h-14 w-full text-lg">{m["game.creatorSave"]}</button>
         </div>
       </div>

@@ -173,7 +173,7 @@ export default async function StudentReportPage({ params }: PageProps<"/[lang]/p
                     <span className="block font-medium">{a.lessonTitle}</span>
                     {a.at && <span className="text-ink-soft">{dateFormat.format(new Date(a.at))}</span>}
                   </span>
-                  <strong className={a.passed ? "text-sea-deep" : "text-stamp-deep"}>
+                  <strong className={a.passed ? "text-sea-deep" : "text-danger-deep"}>
                     {a.finished ? `${a.percent}%` : t("teacher.attemptOpen")}
                   </strong>
                 </li>

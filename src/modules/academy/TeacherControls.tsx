@@ -40,7 +40,7 @@ export function WeekControl(props: {
           triggerLabel={m["teacher.weekAuto"]}
         />
       )}
-      {state.status === "error" && <span role="alert" className="text-sm text-stamp-deep">{m[state.error ?? "common.error"]}</span>}
+      {state.status === "error" && <span role="alert" className="text-sm text-danger-deep">{m[state.error ?? "common.error"]}</span>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function RepeatLesson(props: { uid: string; name: string; lessonId: strin
         confirmLabel={m["common.confirm"]}
         cancelLabel={m["common.cancel"]}
       />
-      {state.status === "error" && <span role="alert" className="text-sm text-stamp-deep">{m[state.error ?? "common.error"]}</span>}
+      {state.status === "error" && <span role="alert" className="text-sm text-danger-deep">{m[state.error ?? "common.error"]}</span>}
     </div>
   );
 }
@@ -75,7 +75,7 @@ export function NoteForm({ uid, messages: m }: { uid: string; messages: Messages
     <form ref={formRef} action={action} className="space-y-2">
       <input type="hidden" name="uid" value={uid} />
       <textarea name="text" required maxLength={2000} rows={3} placeholder={m["teacher.notePlaceholder"]} aria-label={m["teacher.notePlaceholder"]} className="field-input py-2" />
-      {state.status === "error" && <p role="alert" className="text-sm text-stamp-deep">{m[state.error ?? "common.error"]}</p>}
+      {state.status === "error" && <p role="alert" className="text-sm text-danger-deep">{m[state.error ?? "common.error"]}</p>}
       <button type="submit" disabled={pending} className="btn btn-primary btn-small">{m["teacher.noteAdd"]}</button>
     </form>
   );

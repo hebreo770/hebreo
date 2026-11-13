@@ -127,7 +127,7 @@ export function VideoUploader({ messages: m }: { messages: Messages }) {
       )}
       {status.kind === "processing" && <p role="status" className="font-semibold text-ink-soft">{m["videos.processing"]}</p>}
       {status.kind === "done" && <p role="status" className="rounded-lg bg-sea/10 p-3 font-medium text-sea-deep">{m["videos.done"]}</p>}
-      {status.kind === "error" && <p role="alert" className="rounded-lg bg-stamp/10 p-3 font-medium text-stamp-deep">{m[String(status.value)] ?? m["common.error"]}</p>}
+      {status.kind === "error" && <p role="alert" className="rounded-lg bg-danger/10 p-3 font-medium text-danger-deep">{m[String(status.value)] ?? m["common.error"]}</p>}
       <button type="submit" disabled={busy} className="btn btn-primary">{m["videos.upload"]}</button>
     </form>
   );

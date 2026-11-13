@@ -127,7 +127,7 @@ export function WeekForm({ week, messages: m }: { week: Week; messages: Messages
         action={deleteAction}
         hidden={{ courseId: week.courseId, weekId: week.id }}
         triggerLabel={m["courseEdit.deleteWeek"]}
-        triggerClassName="btn btn-ghost btn-small text-stamp-deep"
+        triggerClassName="btn btn-ghost btn-small text-danger-deep"
         title={m["courseEdit.confirmDeleteWeekTitle"]}
         text={m["courseEdit.confirmDeleteWeekText"]}
         confirmLabel={m["common.confirm"]}

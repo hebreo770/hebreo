@@ -72,7 +72,7 @@ export default async function AgendaPage({ params, searchParams }: PageProps<"/[
         <p className="mt-1 text-sm text-ink-soft">{t("calls.zoneNote", { zone: f.zoneLabel })}</p>
       </div>
       {query.sala === "cerrada" && <p role="status" className="rounded-xl bg-sun/20 p-4 font-medium">{t("calls.roomClosed")}</p>}
-      {!profile.meetUrl && <p role="status" className="rounded-xl bg-stamp/10 p-4 font-medium text-stamp-deep">{t("calls.needLink")}</p>}
+      {!profile.meetUrl && <p role="status" className="rounded-xl bg-danger/10 p-4 font-medium text-danger-deep">{t("calls.needLink")}</p>}
 
       {toClose.length > 0 && (
         <section className="space-y-3" aria-labelledby="close-title">

@@ -169,7 +169,7 @@ function QuestionInput({
 
 function Feedback({ result, m }: { result: QuestionFeedback; m: Messages }) {
   return (
-    <div role="status" className={`rounded-xl p-4 ${result.correct ? "bg-sea/10 text-sea-deep" : "bg-stamp/10 text-stamp-deep"}`}>
+    <div role="status" className={`rounded-xl p-4 ${result.correct ? "bg-sea/10 text-sea-deep" : "bg-danger/10 text-danger-deep"}`}>
       <p className="flex items-center gap-2 text-lg font-bold">
         {result.correct && <CheckIcon />}
         {result.correct ? (result.accentNote ? m["quiz.accentNote"] : m["quiz.correct"]) : m["quiz.incorrect"]}

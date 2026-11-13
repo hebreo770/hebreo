@@ -175,7 +175,7 @@ export function QuizEditor({ lessonId, quiz, messages: m }: { lessonId: string; 
                 <select aria-label={m["quizEditor.questionType"]} value={d.type} onChange={(e) => change(i, { type: e.target.value as QuestionType })} className="field-input min-h-10 w-auto py-1 text-sm">
                   {QUESTION_TYPES.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
                 </select>
-                <button type="button" onClick={() => { setDrafts(drafts.filter((_, j) => j !== i)); setDirty(true); }} className="btn btn-ghost btn-small text-stamp-deep">{m["quizEditor.remove"]}</button>
+                <button type="button" onClick={() => { setDrafts(drafts.filter((_, j) => j !== i)); setDirty(true); }} className="btn btn-ghost btn-small text-danger-deep">{m["quizEditor.remove"]}</button>
               </div>
             </div>
             <div className="grid gap-3 md:grid-cols-2">

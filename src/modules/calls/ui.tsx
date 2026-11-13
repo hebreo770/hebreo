@@ -14,7 +14,7 @@ export function SkillBars({ skills, t, weakest }: { skills: SkillScore[]; t: Tra
           <div className="flex justify-between gap-2 text-sm">
             <span className="font-semibold">
               {skillLabel(t, s.skill)}
-              {s.skill === weakest && <span className="ms-2 badge bg-stamp/15 text-stamp-deep">{t("calls.toWork")}</span>}
+              {s.skill === weakest && <span className="ms-2 badge bg-danger/15 text-danger-deep">{t("calls.toWork")}</span>}
             </span>
             <span className={s.samples < MIN_SAMPLES ? "text-ink-soft" : ""}>
               {s.percent === null ? t("calls.noData") : s.samples < MIN_SAMPLES ? t("calls.fewData", { percent: s.percent }) : `${s.percent}%`}
@@ -64,6 +64,6 @@ const STATUS: Record<BookingStatus, MessageKey> = {
 };
 
 export function StatusBadge({ status, t }: { status: BookingStatus; t: Translator }) {
-  const tone = status === "done" ? "bg-sea/15 text-sea-deep" : status === "booked" ? "bg-sun/30 text-ink" : "bg-stamp/10 text-stamp-deep";
+  const tone = status === "done" ? "bg-sea/15 text-sea-deep" : status === "booked" ? "bg-sun/30 text-ink" : "bg-danger/10 text-danger-deep";
   return <span className={`badge ${tone}`}>{t(STATUS[status])}</span>;
 }

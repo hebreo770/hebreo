@@ -10,7 +10,7 @@ import { getDictionary, translatorFor } from "@/modules/i18n/dictionary";
 import { pickMessages } from "@/modules/i18n/format";
 import { localeFrom } from "@/modules/i18n/params";
 
-const STATUS_CLASS = { available: "bg-sea/15 text-sea-deep", used: "bg-ink/10 text-ink", void: "bg-stamp/10 text-stamp-deep" } as const;
+const STATUS_CLASS = { available: "bg-sea/15 text-sea-deep", used: "bg-ink/10 text-ink", void: "bg-danger/10 text-danger-deep" } as const;
 
 export default async function AdminPlansPage({ params }: PageProps<"/[lang]/panel/admin/planes">) {
   const locale = await localeFrom(params);

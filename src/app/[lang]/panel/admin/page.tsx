@@ -90,7 +90,7 @@ export default async function AdminPanel({ params }: PageProps<"/[lang]/panel/ad
               <span
                 aria-hidden="true"
                 className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                  check.level === "ok" ? "bg-sea/15 text-sea-deep" : check.level === "warning" ? "bg-sun/30 text-ink" : "bg-stamp/15 text-stamp-deep"
+                  check.level === "ok" ? "bg-sea/15 text-sea-deep" : check.level === "warning" ? "bg-sun/30 text-ink" : "bg-danger/15 text-danger-deep"
                 }`}
               >
                 {check.level === "ok" ? "✓" : check.level === "warning" ? "!" : "✗"}

@@ -34,7 +34,7 @@ export function ProfileForm(props: {
         </select>
       </div>
       {state.status === "error" && state.error && (
-        <p role="alert" className="rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m[state.error]}</p>
+        <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{m[state.error]}</p>
       )}
       {state.status === "ok" && (
         <p role="status" className="rounded-lg bg-sea/10 p-3 text-sm font-medium text-sea-deep">{m["common.saved"]}</p>

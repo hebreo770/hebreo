@@ -37,7 +37,7 @@ export function BilingualFields(props: {
 
 export function FormMessage({ state, messages }: { state: { status: string; error?: string }; messages: Record<string, string> }) {
   if (state.status === "error") {
-    return <p role="alert" className="rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{messages[state.error ?? "common.error"] ?? messages["common.error"]}</p>;
+    return <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger-deep">{messages[state.error ?? "common.error"] ?? messages["common.error"]}</p>;
   }
   if (state.status === "ok") {
     return <p role="status" className="rounded-lg bg-sea/10 p-3 text-sm font-medium text-sea-deep">{messages["common.saved"]}</p>;

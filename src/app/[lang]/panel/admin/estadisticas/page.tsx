@@ -137,7 +137,7 @@ export default async function StatsPage({ params }: PageProps<"/[lang]/panel/adm
                     cancelLabel={t("common.back")}
                   />
                 ) : (
-                  <span className="badge bg-stamp/10 text-stamp-deep">{t("certificate.revoked")}</span>
+                  <span className="badge bg-danger/10 text-danger-deep">{t("certificate.revoked")}</span>
                 )}
               </li>
             ))}

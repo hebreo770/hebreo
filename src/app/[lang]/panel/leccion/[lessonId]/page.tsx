@@ -92,7 +92,7 @@ export default async function LessonPage({ params }: PageProps<"/[lang]/panel/le
               {!item.quizOpen ? (
                 <p className="rounded-xl bg-paper-deep/60 p-3 font-medium">{t("lesson.quizLocked")}</p>
               ) : noAttemptsLeft ? (
-                <p className="rounded-xl bg-stamp/10 p-3 font-medium text-stamp-deep">{t("quiz.noAttempts")}</p>
+                <p className="rounded-xl bg-danger/10 p-3 font-medium text-danger-deep">{t("quiz.noAttempts")}</p>
               ) : (
                 <Link href={`/${locale}/panel/leccion/${lesson.id}/evaluacion`} className="btn btn-primary">
                   {attempts > 0 ? t("lesson.quizRetry") : t("lesson.quizStart")}

@@ -57,7 +57,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {user.displayName}
                   <span className="badge">{t(ROLE_LABEL[user.role])}</span>
-                  {user.status === "blocked" && <span className="badge border-stamp text-stamp-deep">{t("users.statusBlocked")}</span>}
+                  {user.status === "blocked" && <span className="badge border-danger text-danger-deep">{t("users.statusBlocked")}</span>}
                 </p>
                 <p className="truncate text-sm text-ink-soft" dir="ltr">{user.email}</p>
               </div>

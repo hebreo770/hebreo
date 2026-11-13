@@ -75,7 +75,7 @@ export function emailHtml(input: { locale: string; brand: string; title: string;
         <tr><td style="padding-bottom:18px"><img src="${escapeHtml(logo)}" alt="${escapeHtml(input.brand)}" width="200" style="display:block;width:200px;max-width:60%;height:auto;border:0"></td></tr>
         <tr><td style="font-size:20px;font-weight:bold;padding-bottom:8px">${escapeHtml(input.title)}</td></tr>
         <tr><td style="font-size:16px;line-height:1.5;color:#3d4a63;padding-bottom:24px">${escapeHtml(input.body)}</td></tr>
-        <tr><td><a href="${escapeHtml(input.url)}" style="display:inline-block;background:#c33a22;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:12px">${escapeHtml(input.cta)}</a></td></tr>
+        <tr><td><a href="${escapeHtml(input.url)}" style="display:inline-block;background:#035fe4;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:12px">${escapeHtml(input.cta)}</a></td></tr>
         <tr><td style="font-size:12px;color:#6b7280;padding-top:24px">${escapeHtml(input.footer)}</td></tr>
       </table>
     </td></tr>

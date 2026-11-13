@@ -24,7 +24,7 @@ export async function LegalView({ page, locale }: { page: LegalPage; locale: Loc
         <h1 className="font-display text-4xl">{doc.title}</h1>
         <p className="mt-3 text-lg text-ink-soft">{doc.intro}</p>
         {page !== "creditos" && !LEGAL_REVIEWED && (
-          <p role="note" className="mt-4 rounded-xl border-2 border-dashed border-stamp/50 p-3 text-sm">{t("legal.draftNotice")}</p>
+          <p role="note" className="mt-4 rounded-xl border-2 border-dashed border-danger/50 p-3 text-sm">{t("legal.draftNotice")}</p>
         )}
         <div className="mt-8 space-y-8">
           {doc.sections.map((section) => (

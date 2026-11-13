@@ -56,7 +56,7 @@ export function VideoRowActions({
         hidden={{ videoId }}
         disabled={removing}
         triggerLabel={m["videos.delete"]}
-        triggerClassName="btn btn-ghost btn-small text-stamp-deep"
+        triggerClassName="btn btn-ghost btn-small text-danger-deep"
         title={m["videos.confirmDeleteTitle"]}
         text={m["videos.confirmDeleteText"]}
         confirmLabel={m["common.confirm"]}

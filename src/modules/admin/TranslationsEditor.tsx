@@ -75,7 +75,7 @@ function LocaleEditor({ rowKey, locale, value, edited, messages: m }: {
         </div>
       )}
       {state.status === "error" && state.error && (
-        <p role="alert" className="mt-1 text-sm font-medium text-stamp-deep">{m[state.error]}</p>
+        <p role="alert" className="mt-1 text-sm font-medium text-danger-deep">{m[state.error]}</p>
       )}
     </div>
   );

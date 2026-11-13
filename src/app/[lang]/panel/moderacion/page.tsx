@@ -73,7 +73,7 @@ export default async function ModerationPage({ params }: PageProps<"/[lang]/pane
                   <span className="font-semibold">{people.get(group.targetUid)?.alias ?? t("community.someone")}</span>
                   <span className="text-sm text-ink-soft">{t("moderation.reportCount", { n: group.reports.length })}</span>
                   {content?.status === "hidden" && (
-                    <span className="badge bg-stamp/15 text-stamp-deep">
+                    <span className="badge bg-danger/15 text-danger-deep">
                       {t(content.hiddenReason === "reports" ? "moderation.autoHidden" : "moderation.hidden")}
                     </span>
                   )}
