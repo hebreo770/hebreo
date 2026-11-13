@@ -24,19 +24,20 @@ export interface Subscription {
   status: "active" | "cancelled" | "expired";
   startedAt: string | null;
   endsAt: string | null;
-  /** manual: lo activó el administrador. provider: lo confirmó el servicio de pagos. demo: compra de prueba, sin cobro. */
-  source: "manual" | "provider" | "demo";
+  /** manual: lo asignó el administrador. code: canjeó un código. provider: servicio de pagos. demo: compra de prueba (ya no se usa). */
+  source: "manual" | "code" | "provider" | "demo";
 }
 
-export interface PlanRequest {
-  id: string;
-  uid: string;
-  userName: string;
-  userEmail: string;
-  /** Si el correo no está verificado, conviene confirmar la identidad antes de activar. */
-  emailVerified: boolean;
+/** Código de canje: la academia lo entrega después de confirmar el pago. */
+export interface PlanCode {
+  code: string;
   planId: string;
-  message: string;
-  status: "pending" | "approved" | "rejected";
+  days: number;
+  /** Para quién es o cómo pagó, para el administrador. */
+  note: string;
+  status: "available" | "used" | "void";
   createdAt: string | null;
+  usedByName: string | null;
+  usedByEmail: string | null;
+  usedAt: string | null;
 }

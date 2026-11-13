@@ -1,13 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useState } from "react";
 import type { Messages } from "@/modules/i18n/format";
-import { assignPlanAction, demoPurchaseAction, requestPlanAction, savePlanAction, type BillingState } from "./actions";
+import { assignPlanAction, generateCodesAction, redeemCodeAction, saveWhatsappAction, savePlanAction, type BillingState, type CodesState, type RedeemState } from "./actions";
+import { whatsappLink } from "./codes";
 import { CURRENCIES, INTERVALS } from "./rules";
 import type { Plan } from "./types";
 
 const initial: BillingState = { status: "idle", n: 0 };
+const initialCodes: CodesState = { status: "idle", n: 0 };
+const initialRedeem: RedeemState = { status: "idle", n: 0 };
 
 function Feedback({ state, m, okText }: { state: BillingState; m: Messages; okText?: string }) {
   if (state.status === "error" && state.error) {
@@ -17,91 +19,127 @@ function Feedback({ state, m, okText }: { state: BillingState; m: Messages; okTe
   return null;
 }
 
-export function RequestPlanButton({ m, planId, planName }: { m: Messages; planId: string; planName: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [state, action, pending] = useActionState(requestPlanAction, initial);
-  useEffect(() => {
-    if (state.status === "ok") dialog.current?.close();
-  }, [state]);
+/** El alumno escribe el código que le mandó la academia y el plan se activa. */
+export function RedeemCodeForm({ m }: { m: Messages }) {
+  const [state, action, pending] = useActionState(redeemCodeAction, initialRedeem);
   return (
-    <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="btn btn-primary w-full">{m["plan.request"]}</button>
-      <dialog ref={dialog} className="m-auto w-[min(92vw,28rem)] rounded-2xl p-6 text-ink shadow-card backdrop:bg-ink/50">
-        <form action={action} className="space-y-3">
-          <h2 className="font-display text-2xl">{m["plan.requestTitle"].replace("{plan}", planName)}</h2>
-          <p className="text-ink-soft">{m["plan.requestText"]}</p>
-          <input type="hidden" name="planId" value={planId} />
-          <div>
-            <label htmlFor={`msg-${planId}`} className="field-label">{m["plan.requestMessage"]}</label>
-            <textarea id={`msg-${planId}`} name="message" rows={2} maxLength={300} className="field-input" />
-          </div>
-          <Feedback state={state} m={m} />
-          <div className="flex justify-end gap-2">
-            <button type="button" className="btn btn-ghost btn-small" onClick={() => dialog.current?.close()}>{m["common.cancel"]}</button>
-            <button type="submit" disabled={pending} className="btn btn-primary btn-small">{m["plan.sendRequest"]}</button>
-          </div>
-        </form>
-      </dialog>
-    </>
+    <form key={state.status === "ok" ? state.n : "redeem"} action={action} className="space-y-3" data-testid="redeem-code">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="redeem-code" className="field-label">{m["plan.codeLabel"]}</label>
+          <input
+            id="redeem-code"
+            name="code"
+            required
+            maxLength={20}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="XXXX-XXXX-XXXX"
+            dir="ltr"
+            className="field-input font-mono uppercase tracking-wider"
+          />
+        </div>
+        <button type="submit" disabled={pending} className="btn btn-primary">{m["plan.codeRedeem"]}</button>
+      </div>
+      <Feedback state={state} m={m} okText={m["plan.codeRedeemed"]} />
+    </form>
   );
 }
 
-/**
- * Compra de prueba. Los campos de la tarjeta NO tienen "name": el navegador no los envía y el
- * servidor nunca los recibe. Solo viaja el plan elegido. Sirve cualquier número.
- */
-export function DemoCheckoutButton({ m, planId, planName, priceText }: { m: Messages; planId: string; planName: string; priceText: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [state, action, pending] = useActionState(demoPurchaseAction, initial);
-  const router = useRouter();
-  const id = `demo-${planId}`;
-  // Después de comprar, al cerrar el mensaje se actualiza la página con el plan nuevo.
-  const onClose = () => {
-    if (state.status === "ok") router.refresh();
-  };
+/** Copia un texto al portapapeles y avisa que lo hizo. */
+export function CopyButton({ text, label, doneLabel }: { text: string; label: string; doneLabel: string }) {
+  const [done, setDone] = useState(false);
   return (
-    <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="btn btn-primary w-full">{m["plan.buy"]}</button>
-      <dialog ref={dialog} onClose={onClose} aria-labelledby={`${id}-title`} className="m-auto w-[min(92vw,28rem)] rounded-2xl p-6 text-ink shadow-card backdrop:bg-ink/50">
-        {state.status === "ok" ? (
-          <div className="space-y-3 text-center" role="status">
-            <p className="text-4xl" aria-hidden="true">🎉</p>
-            <h2 id={`${id}-title`} className="font-display text-2xl">{m["plan.demoDoneTitle"]}</h2>
-            <p className="text-ink-soft">{m["plan.demoDoneText"].replace("{plan}", planName)}</p>
-            <button type="button" className="btn btn-primary" onClick={() => dialog.current?.close()}>{m["plan.demoDoneButton"]}</button>
-          </div>
-        ) : (
-          <form action={action} className="space-y-3" autoComplete="off">
-            <h2 id={`${id}-title`} className="font-display text-2xl">{m["plan.buyTitle"].replace("{plan}", planName)}</h2>
-            <p className="rounded-lg border-2 border-sun bg-sun/15 p-3 text-sm font-semibold">{m["plan.demoWarning"]}</p>
-            <input type="hidden" name="planId" value={planId} />
-            <div>
-              <label htmlFor={`${id}-holder`} className="field-label">{m["plan.cardHolder"]}</label>
-              <input id={`${id}-holder`} required maxLength={60} autoComplete="off" className="field-input" />
-            </div>
-            <div>
-              <label htmlFor={`${id}-number`} className="field-label">{m["plan.cardNumber"]}</label>
-              <input id={`${id}-number`} required inputMode="numeric" pattern="[0-9 ]{12,23}" maxLength={23} placeholder="4242 4242 4242 4242" dir="ltr" autoComplete="off" className="field-input" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor={`${id}-expiry`} className="field-label">{m["plan.cardExpiry"]}</label>
-                <input id={`${id}-expiry`} required inputMode="numeric" pattern="[0-9]{2}/?[0-9]{2}" maxLength={5} placeholder="12/30" dir="ltr" autoComplete="off" className="field-input" />
-              </div>
-              <div>
-                <label htmlFor={`${id}-cvc`} className="field-label">{m["plan.cardCvc"]}</label>
-                <input id={`${id}-cvc`} required inputMode="numeric" pattern="[0-9]{3,4}" maxLength={4} placeholder="123" dir="ltr" autoComplete="off" className="field-input" />
-              </div>
-            </div>
-            <Feedback state={state} m={m} />
-            <div className="flex justify-end gap-2">
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => dialog.current?.close()}>{m["common.cancel"]}</button>
-              <button type="submit" disabled={pending} className="btn btn-primary btn-small">{m["plan.payButton"].replace("{price}", priceText)}</button>
-            </div>
-          </form>
-        )}
-      </dialog>
-    </>
+    <button
+      type="button"
+      className="btn btn-ghost btn-small"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setDone(true);
+          setTimeout(() => setDone(false), 2000);
+        } catch {
+          window.prompt(label, text);
+        }
+      }}
+    >
+      {done ? doneLabel : label}
+    </button>
+  );
+}
+
+/** Genera códigos para un plan y los muestra listos para copiar o mandar por WhatsApp. */
+export function GenerateCodesForm({ m, plans }: { m: Messages; plans: { id: string; label: string; days: number }[] }) {
+  const [state, action, pending] = useActionState(generateCodesAction, initialCodes);
+  const [planId, setPlanId] = useState(plans[0]?.id ?? "");
+  const plan = plans.find((p) => p.id === planId);
+  return (
+    <div className="space-y-4">
+      <form action={action} className="grid gap-3 sm:grid-cols-[1fr_7rem_7rem] sm:items-end" data-testid="generate-codes">
+        <div>
+          <label htmlFor="codes-plan" className="field-label">{m["plan.assignPlan"]}</label>
+          <select id="codes-plan" name="planId" value={planId} onChange={(event) => setPlanId(event.target.value)} className="field-input">
+            {plans.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="codes-days" className="field-label">{m["plan.days"]}</label>
+          <input key={planId} id="codes-days" name="days" type="number" min={1} max={3650} defaultValue={plan?.days ?? 30} required className="field-input" />
+        </div>
+        <div>
+          <label htmlFor="codes-quantity" className="field-label">{m["plan.codesQuantity"]}</label>
+          <input id="codes-quantity" name="quantity" type="number" min={1} max={20} defaultValue={1} required className="field-input" />
+        </div>
+        <div className="sm:col-span-3">
+          <label htmlFor="codes-note" className="field-label">{m["plan.codesNote"]}</label>
+          <input id="codes-note" name="note" maxLength={120} placeholder={m["plan.codesNoteHint"]} className="field-input" />
+        </div>
+        <div className="sm:col-span-3">
+          <button type="submit" disabled={pending} className="btn btn-primary">{m["plan.codesGenerate"]}</button>
+        </div>
+      </form>
+      <Feedback state={state} m={m} />
+      {state.status === "ok" && state.codes && state.codes.length > 0 && (
+        <div className="rounded-xl border-2 border-sea bg-sea/10 p-4" role="status" data-testid="new-codes">
+          <p className="font-semibold">{m["plan.codesReady"]}</p>
+          <ul className="mt-2 space-y-2">
+            {state.codes.map((code) => (
+              <li key={code} className="flex flex-wrap items-center gap-2">
+                <code dir="ltr" className="rounded-md bg-white px-2 py-1 font-mono text-lg tracking-wider" data-testid="new-code">{code}</code>
+                <CopyButton text={code} label={m["plan.copy"]} doneLabel={m["plan.copied"]} />
+                <a
+                  href={whatsappLink("", m["plan.codeShareText"].replace("{code}", code).replace("{plan}", plan?.label ?? ""))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-ghost btn-small"
+                >
+                  {m["plan.sendWhatsapp"]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Número de WhatsApp de la academia para consultas y pagos. */
+export function WhatsappForm({ m, value }: { m: Messages; value: string }) {
+  const [state, action, pending] = useActionState(saveWhatsappAction, initial);
+  return (
+    <form action={action} className="space-y-2" data-testid="whatsapp-form">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="whatsapp" className="field-label">{m["plan.whatsappLabel"]}</label>
+          <input id="whatsapp" name="whatsapp" type="tel" inputMode="tel" defaultValue={value ? `+${value}` : ""} placeholder="+972 50 123 4567" dir="ltr" className="field-input" />
+        </div>
+        <button type="submit" disabled={pending} className="btn btn-primary">{m["common.save"]}</button>
+      </div>
+      <p className="text-sm text-ink-soft">{m["plan.whatsappHelp"]}</p>
+      <Feedback state={state} m={m} okText={m["common.saved"]} />
+    </form>
   );
 }
 

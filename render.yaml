@@ -56,6 +56,6 @@ services:
         value: browser
       - key: EMAIL_PROVIDER
         value: "off"
-      # Pagos de prueba: se compra con cualquier tarjeta y no se cobra. Cambiar a none antes de cobrar.
+      # Sin servicio de pago: se coordina por WhatsApp y se canjea un código.
       - key: PAYMENT_PROVIDER
-        value: demo
+        value: none

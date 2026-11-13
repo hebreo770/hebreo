@@ -14,7 +14,7 @@
 
 | Pedido | Estado hoy | Etapa |
 |---|---|---|
-| Cobro automático | El alumno pide el plan y el administrador lo activa; falta conectar el servicio de pagos (Lemon Squeezy u otro) | Al decidir el servicio |
+| Cobro automático | Hoy se coordina por WhatsApp, se paga por transferencia y se canjea un código; falta conectar un servicio de pagos si se quiere cobro automático (Lemon Squeezy u otro) | Al decidir el servicio |
 | Misiones del juego como condición de avance en los cursos | Las condiciones hoy son video y evaluación | Fase B |
 | Editor visual de misiones para el administrador | Las misiones se cargan desde `scripts/content/missions.ts` | Fase B |
 | Días 3 a 7 de la primera temporada | Están el Día 1 y el Día 2; el café ya se abre pero su misión falta | Fase B |

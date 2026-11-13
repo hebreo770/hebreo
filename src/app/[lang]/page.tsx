@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CheckIcon, CityMap, CityScene, Logo } from "@/components/brand";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { demoPayments } from "@/modules/billing/provider";
-import { publishedPlans } from "@/modules/billing/repository";
-import { PlanCard } from "@/modules/billing/ui";
+import { whatsappLink } from "@/modules/billing/codes";
+import { billingSettings, publishedPlans } from "@/modules/billing/repository";
+import { PlanCard, priceLabel } from "@/modules/billing/ui";
 import { getTranslator } from "@/modules/i18n/dictionary";
 import type { MessageKey } from "@/modules/i18n/messages";
 import { localeFrom } from "@/modules/i18n/params";
@@ -22,7 +22,7 @@ export default async function HomePage({ params, searchParams }: PageProps<"/[la
   const hasSession = (await cookies()).has("session");
   const signupHref = hasSession ? `/${locale}/panel` : `/${locale}/registro`;
   const signupLabel = hasSession ? t("nav.panel") : t("hero.cta");
-  const plans = await publishedPlans().catch(() => []);
+  const [plans, billing] = await Promise.all([publishedPlans().catch(() => []), billingSettings().catch(() => ({ whatsapp: "" }))]);
 
   const navLinks: [string, MessageKey][] = [
     ["#como", "nav.how"],
@@ -206,7 +206,6 @@ export default async function HomePage({ params, searchParams }: PageProps<"/[la
             <div className="reveal max-w-2xl">
               <h2 className="section-title">{t("plans.title")}</h2>
               <p className="mt-4 text-lg text-ink-soft">{t("plans.text")}</p>
-              {demoPayments() && <p className="mt-3 inline-block rounded-lg border-2 border-sun bg-sun/15 px-3 py-2 text-sm font-semibold">{t("plan.demoPublicNotice")}</p>}
             </div>
             {/* Los planes, precios y beneficios se editan desde el panel del administrador. */}
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -216,13 +215,31 @@ export default async function HomePage({ params, searchParams }: PageProps<"/[la
                     {plan.isDefault ? (
                       <Link href={signupHref} className="btn btn-primary w-full">{signupLabel}</Link>
                     ) : (
-                      <Link href={hasSession ? `/${locale}/panel/plan` : `/${locale}/registro`} className="btn btn-ghost w-full">{t("plan.choose")}</Link>
+                      billing.whatsapp ? (
+                        <a
+                          href={whatsappLink(billing.whatsapp, t("plan.whatsappVisitorText", { plan: plan.name[locale], price: priceLabel(t, plan, locale) }))}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-ghost w-full"
+                        >
+                          {t("plan.askWhatsapp")}
+                        </a>
+                      ) : (
+                        <Link href={hasSession ? `/${locale}/panel/plan` : `/${locale}/registro`} className="btn btn-ghost w-full">{t("plan.choose")}</Link>
+                      )
                     )}
                   </PlanCard>
                 </li>
               ))}
             </ul>
-            {plans.every((p) => p.isDefault) && <p className="mt-4 text-ink-soft">{t("plan.paidSoon")}</p>}
+            {plans.every((p) => p.isDefault) ? (
+              <p className="mt-4 text-ink-soft">{t("plan.paidSoon")}</p>
+            ) : (
+              <p className="mt-4 text-ink-soft" data-testid="landing-how-to-buy">
+                {t("plan.landingHowToBuy")}{" "}
+                <Link href={hasSession ? `/${locale}/panel/plan` : `/${locale}/registro`} className="font-semibold text-stamp underline">{t("plan.landingRedeem")}</Link>
+              </p>
+            )}
           </div>
         </section>
 

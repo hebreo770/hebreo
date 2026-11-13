@@ -1,19 +1,22 @@
 "use server";
 
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type Transaction } from "firebase-admin/firestore";
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requestLocale, requireRole } from "@/modules/auth/session";
 import { adminDb } from "@/modules/firebase/admin";
 import { notifyAdminsLater, notifyLater } from "@/modules/notify/service";
 import { logError } from "@/modules/observability/logger";
-import { writeAudit } from "@/modules/users/repository";
-import { PLANS_TAG, listPlans, myPendingRequest, planRequestsCol, plansCol, subscriptionsCol, toSubscription } from "./repository";
 import { allowAction } from "@/modules/security/limits";
-import { demoPayments } from "./provider";
-import { CURRENCIES, INTERVALS, INTERVAL_DAYS, extendEnd, isActive } from "./rules";
+import { writeAudit } from "@/modules/users/repository";
+import { newPlanCode, normalizePlanCode, normalizeWhatsapp } from "./codes";
+import { BILLING_SETTINGS_TAG, PLANS_TAG, billingSettingsDoc, listPlans, planCodesCol, plansCol, subscriptionsCol, toSubscription } from "./repository";
+import { CURRENCIES, INTERVALS, extendEnd, isActive } from "./rules";
+import type { Subscription } from "./types";
 
 export type BillingState = { status: "idle" | "ok" | "error"; error?: string; n: number };
+export type CodesState = BillingState & { codes?: string[] };
+export type RedeemState = BillingState & { plan?: string; endsAt?: string };
 const ok = (prev: BillingState): BillingState => ({ status: "ok", n: prev.n + 1 });
 const fail = (prev: BillingState, error: string): BillingState => ({ status: "error", error, n: prev.n + 1 });
 const safeId = (id: unknown): id is string => typeof id === "string" && !!id && id.length < 200 && !id.includes("/");
@@ -26,13 +29,29 @@ async function requireAdmin() {
   return requireRole(await requestLocale(), ["admin"]);
 }
 
-/** Activa (o extiende) un plan. Si ya tenía ese plan vigente, se suman los días al final. */
-async function activatePlan(uid: string, planId: string, days: number, actorUid: string, source: "manual" | "demo" = "manual") {
+/** Error esperado (código inválido, ya usado...) que se muestra a la persona tal cual. */
+class BillingError extends Error {}
+
+/**
+ * Activa (o extiende) un plan. Si ya tenía ese plan vigente, se suman los días al final.
+ * `prepare` permite leer y validar otros documentos en la misma transacción (por ejemplo, el
+ * código que se canjea) y devuelve lo que hay que escribir: así el código no puede usarse dos veces.
+ */
+async function activatePlan(
+  uid: string,
+  planId: string,
+  days: number,
+  actorUid: string,
+  source: Subscription["source"],
+  prepare?: (tx: Transaction) => Promise<(tx: Transaction) => void>,
+) {
   const ref = subscriptionsCol().doc(uid);
   const endsAt = await adminDb().runTransaction(async (tx) => {
+    const write = prepare ? await prepare(tx) : null;
     const current = toSubscription(await tx.get(ref));
     const sameAndActive = current && current.planId === planId && isActive(current);
     const end = extendEnd(sameAndActive ? current.endsAt : null, days);
+    write?.(tx);
     tx.set(
       ref,
       {
@@ -56,101 +75,109 @@ async function activatePlan(uid: string, planId: string, days: number, actorUid:
 
 // ---------- Alumno ----------
 
-const requestSchema = z.object({ planId: z.string().min(1).max(60), message: z.string().trim().max(300).optional() });
-
-/** El alumno pide un plan. Sin servicio de pagos conectado, el administrador lo activa a mano. */
-export async function requestPlanAction(prev: BillingState, form: FormData): Promise<BillingState> {
-  const student = await requireRole(await requestLocale(), ["student"]);
-  const parsed = requestSchema.safeParse({ planId: form.get("planId"), message: form.get("message") || undefined });
-  if (!parsed.success) return fail(prev, "common.error");
-  const plan = (await listPlans()).find((p) => p.id === parsed.data.planId);
-  if (!plan || plan.status !== "published" || plan.isDefault || plan.price === null) return fail(prev, "plan.errorUnavailable");
-  if (await myPendingRequest(student.uid)) return fail(prev, "plan.errorPending");
-  try {
-    await planRequestsCol().add({
-      uid: student.uid,
-      userName: student.displayName,
-      userEmail: student.email,
-      emailVerified: student.emailVerified,
-      planId: plan.id,
-      message: parsed.data.message ?? "",
-      status: "pending",
-      createdAt: FieldValue.serverTimestamp(),
-    });
-  } catch (error) {
-    logError("billing.request", error);
-    return fail(prev, "common.error");
-  }
-  notifyAdminsLater("plan_request", { name: student.displayName, plan_es: plan.name.es, plan_he: plan.name.he }, "/panel/admin/planes");
-  refresh();
-  return ok(prev);
-}
-
 /**
- * Compra de prueba (solo con PAYMENT_PROVIDER=demo). No recibe datos de tarjeta: el formulario
- * no los envía. Activa el plan por su período, marcado como "demo" para distinguirlo de los pagos reales.
+ * El alumno canjea el código que le mandó la academia después de pagar.
+ * Todo en una transacción: el código se marca como usado y el plan se activa juntos.
  */
-export async function demoPurchaseAction(prev: BillingState, form: FormData): Promise<BillingState> {
+export async function redeemCodeAction(prev: RedeemState, form: FormData): Promise<RedeemState> {
   const student = await requireRole(await requestLocale(), ["student"]);
-  if (!demoPayments()) return fail(prev, "plan.errorUnavailable");
-  const planId = form.get("planId");
-  const plan = (await listPlans()).find((p) => p.id === planId);
-  if (!plan || plan.status !== "published" || plan.isDefault || !plan.price) return fail(prev, "plan.errorUnavailable");
-  if (!(await allowAction(student.uid, "demoPurchase"))) return fail(prev, "common.tooMany");
+  const code = normalizePlanCode(String(form.get("code") ?? ""));
+  if (!code) return fail(prev, "plan.codeInvalid");
+  if (!(await allowAction(student.uid, "codeRedeem"))) return fail(prev, "common.tooMany");
+  const ref = planCodesCol().doc(code);
   try {
-    await activatePlan(student.uid, plan.id, INTERVAL_DAYS[plan.interval], student.uid, "demo");
-    await writeAudit({ actorUid: student.uid, action: "plan.demoPurchase", target: student.uid, detail: plan.id });
+    const data = (await ref.get()).data();
+    if (!data || data.status !== "available") return fail(prev, "plan.codeInvalid");
+    const plan = (await listPlans()).find((p) => p.id === data.planId);
+    if (!plan || plan.isDefault) return fail(prev, "plan.codeInvalid");
+    const endsAt = await activatePlan(student.uid, plan.id, data.days, student.uid, "code", async (tx) => {
+      const fresh = (await tx.get(ref)).data();
+      if (!fresh || fresh.status !== "available") throw new BillingError("plan.codeInvalid");
+      return (t) =>
+        t.update(ref, { status: "used", usedBy: student.uid, usedByName: student.displayName, usedByEmail: student.email, usedAt: FieldValue.serverTimestamp() });
+    });
+    await writeAudit({ actorUid: student.uid, action: "plan.redeem", target: student.uid, detail: `${plan.id}:${data.days}` });
+    notifyAdminsLater("code_redeemed", { name: student.displayName, plan_es: plan.name.es, plan_he: plan.name.he }, "/panel/admin/planes");
+    refresh();
+    return { status: "ok", n: prev.n + 1, plan: plan.id, endsAt };
   } catch (error) {
-    logError("billing.demoPurchase", error);
+    if (error instanceof BillingError) return fail(prev, error.message);
+    logError("billing.redeem", error);
     return fail(prev, "common.error");
   }
-  // La página se actualiza cuando la persona cierra el mensaje de compra aprobada.
-  return ok(prev);
-}
-
-export async function cancelRequestAction(form: FormData): Promise<void> {
-  const student = await requireRole(await requestLocale(), ["student"]);
-  const id = form.get("requestId");
-  if (!safeId(id)) return;
-  const ref = planRequestsCol().doc(id);
-  const snap = await ref.get();
-  if (snap.data()?.uid !== student.uid || snap.data()?.status !== "pending") return;
-  await ref.update({ status: "cancelled", resolvedAt: FieldValue.serverTimestamp() });
-  refresh();
 }
 
 // ---------- Administrador ----------
 
-export async function approveRequestAction(form: FormData): Promise<void> {
+const generateSchema = z.object({
+  planId: z.string().min(1).max(60),
+  days: z.coerce.number().int().min(1).max(3650),
+  quantity: z.coerce.number().int().min(1).max(20),
+  note: z.string().trim().max(120),
+});
+
+/** Genera códigos para un plan. Se entregan uno por persona, después de confirmar el pago. */
+export async function generateCodesAction(prev: CodesState, form: FormData): Promise<CodesState> {
   const admin = await requireAdmin();
-  const id = form.get("requestId");
-  const days = Number(form.get("days"));
-  if (!safeId(id) || !Number.isInteger(days) || days < 1 || days > 3650) return;
-  const ref = planRequestsCol().doc(id);
-  const request = (await ref.get()).data();
-  if (!request || request.status !== "pending") return;
+  const parsed = generateSchema.safeParse({ planId: form.get("planId"), days: form.get("days"), quantity: form.get("quantity"), note: form.get("note") ?? "" });
+  if (!parsed.success) return fail(prev, "plan.errorCodes");
+  const plan = (await listPlans()).find((p) => p.id === parsed.data.planId);
+  if (!plan || plan.isDefault) return fail(prev, "plan.errorCodes");
+  const codes: string[] = [];
   try {
-    await activatePlan(request.uid, request.planId, days, admin.uid);
-    await ref.update({ status: "approved", days, resolvedBy: admin.uid, resolvedAt: FieldValue.serverTimestamp() });
-    await writeAudit({ actorUid: admin.uid, action: "plan.approve", target: request.uid, detail: `${request.planId}:${days}` });
+    for (let tries = 0; codes.length < parsed.data.quantity && tries < parsed.data.quantity * 3; tries++) {
+      const code = newPlanCode();
+      // create() falla si el código ya existiera (casi imposible): en ese caso se prueba con otro.
+      const created = await planCodesCol()
+        .doc(code)
+        .create({
+          planId: plan.id,
+          days: parsed.data.days,
+          note: parsed.data.note,
+          status: "available",
+          createdBy: admin.uid,
+          createdAt: FieldValue.serverTimestamp(),
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      if (created) codes.push(code);
+    }
+    await writeAudit({ actorUid: admin.uid, action: "plan.codes", target: plan.id, detail: `${codes.length}x${parsed.data.days}` });
   } catch (error) {
-    logError("billing.approve", error);
+    logError("billing.codes", error);
+    return fail(prev, "common.error");
   }
+  if (codes.length === 0) return fail(prev, "common.error");
+  refresh();
+  return { status: "ok", n: prev.n + 1, codes };
+}
+
+/** Anula un código que todavía no se usó (por ejemplo, si se mandó a quien no correspondía). */
+export async function voidCodeAction(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const code = normalizePlanCode(String(form.get("code") ?? ""));
+  if (!code) return;
+  const ref = planCodesCol().doc(code);
+  await adminDb().runTransaction(async (tx) => {
+    if ((await tx.get(ref)).data()?.status !== "available") return;
+    tx.update(ref, { status: "void", voidedBy: admin.uid, voidedAt: FieldValue.serverTimestamp() });
+  });
+  await writeAudit({ actorUid: admin.uid, action: "plan.voidCode", target: code });
   refresh();
 }
 
-export async function rejectRequestAction(form: FormData): Promise<void> {
+/** Número de WhatsApp al que escriben los interesados en un plan. */
+export async function saveWhatsappAction(prev: BillingState, form: FormData): Promise<BillingState> {
   const admin = await requireAdmin();
-  const id = form.get("requestId");
-  const reason = String(form.get("reason") ?? "").trim().slice(0, 200);
-  if (!safeId(id)) return;
-  const ref = planRequestsCol().doc(id);
-  const request = (await ref.get()).data();
-  if (!request || request.status !== "pending") return;
-  await ref.update({ status: "rejected", reason, resolvedBy: admin.uid, resolvedAt: FieldValue.serverTimestamp() });
-  await writeAudit({ actorUid: admin.uid, action: "plan.reject", target: request.uid, detail: request.planId });
-  notifyLater(request.uid, "plan_rejected", { reason: reason || "—" }, "/panel/plan");
+  const number = normalizeWhatsapp(String(form.get("whatsapp") ?? ""));
+  if (number === null) return fail(prev, "plan.errorWhatsapp");
+  await billingSettingsDoc().set({ whatsapp: number, updatedBy: admin.uid, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await writeAudit({ actorUid: admin.uid, action: "plan.whatsapp", target: "settings" });
+  updateTag(BILLING_SETTINGS_TAG);
   refresh();
+  return ok(prev);
 }
 
 const assignSchema = z.object({
@@ -170,7 +197,7 @@ export async function assignPlanAction(prev: BillingState, form: FormData): Prom
   const user = users.docs[0];
   if (!user || user.data().role !== "student") return fail(prev, "plan.errorNoStudent");
   try {
-    await activatePlan(user.id, plan.id, parsed.data.days, admin.uid);
+    await activatePlan(user.id, plan.id, parsed.data.days, admin.uid, "manual");
     await writeAudit({ actorUid: admin.uid, action: "plan.assign", target: user.id, detail: `${plan.id}:${parsed.data.days}` });
   } catch (error) {
     logError("billing.assign", error);

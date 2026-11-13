@@ -33,16 +33,19 @@ function outboxFor(email: string): string[] {
   }
 }
 
-const DEMO_PAYMENTS = process.env.PW_PAYMENTS === "demo";
-
-test("planes: el administrador pone precio y publica; el alumno pide el plan y se activa", async ({ page, browser, baseURL, viewport, isMobile }) => {
-  test.skip(DEMO_PAYMENTS, "Con pagos de prueba el alumno compra en vez de pedir el plan.");
-  test.setTimeout(150_000);
+test("planes: WhatsApp para pedirlos, código generado por el administrador y canje del alumno", async ({ page, browser, baseURL, viewport, isMobile }) => {
+  test.setTimeout(180_000);
   const opts = { baseURL, viewport, isMobile };
   const admin = await adminPage(browser, opts);
 
-  // Un plan sin precio no se puede publicar.
+  // Número de WhatsApp de la academia.
   await admin.goto("/es/panel/admin/planes");
+  const whatsapp = admin.getByTestId("whatsapp-form");
+  await whatsapp.getByLabel("Número con código de país").fill("+972 50 123 4567");
+  await whatsapp.getByRole("button", { name: "Guardar" }).click();
+  await expect(whatsapp.getByRole("status")).toHaveText("Guardado");
+
+  // Un plan sin precio no se puede publicar.
   const club = admin.getByTestId("plan-admin-club");
   await club.locator("summary").click();
   await club.getByLabel("Estado").selectOption("published");
@@ -57,37 +60,67 @@ test("planes: el administrador pone precio y publica; el alumno pide el plan y s
   await academy.getByRole("button", { name: "Guardar" }).click();
   await expect(academy.getByRole("status")).toHaveText("Guardado");
 
-  // La página pública muestra los planes publicados, con su precio.
+  // La página pública muestra los planes publicados y el botón de WhatsApp.
   await page.goto("/es#planes");
   await expect(page.getByTestId("plan-academia")).toContainText("25");
   await expect(page.getByTestId("plan-gratis")).toContainText("Gratis");
   await expect(page.getByTestId("plan-club")).toHaveCount(0);
+  const ask = page.getByTestId("plan-academia").getByRole("link", { name: "Consultar por WhatsApp" });
+  await expect(ask).toHaveAttribute("href", /^https:\/\/wa\.me\/972501234567\?text=.*Academia/);
 
-  // El alumno pide el plan.
+  // El alumno ve el botón con su pedido ya escrito (plan, precio y su correo).
   const email = await newStudent(page, "Compradora");
   await expect(page.getByTestId("plan-name")).toHaveText("Gratis");
   await page.goto("/es/panel/plan");
   await expect(page.getByTestId("current-plan")).toContainText("Gratis");
-  await page.getByTestId("plan-academia").getByRole("button", { name: "Quiero este plan" }).click();
-  await page.getByRole("dialog").getByLabel("Mensaje (opcional)").fill("Pago por transferencia");
-  await page.getByRole("dialog").getByRole("button", { name: "Enviar pedido" }).click();
-  await expect(page.getByTestId("pending-request")).toContainText("Pediste el plan Academia");
+  const want = page.getByTestId("plan-academia").getByRole("link", { name: "Quiero este plan" });
+  await expect(want).toHaveAttribute("href", new RegExp(`^https://wa\\.me/972501234567\\?text=.*Academia.*${encodeURIComponent(email).replace(/[.]/g, "\\.")}`));
 
-  // El administrador recibe el aviso y lo activa.
-  await admin.goto("/es/panel/avisos");
-  await expect(admin.getByTestId("notification").filter({ hasText: "Compradora pidió el plan Academia" }).first()).toBeVisible();
-  await admin.goto("/es/panel/admin/planes");
-  const request = admin.getByTestId("plan-request").filter({ hasText: email });
-  await expect(request).toContainText("«Pago por transferencia»");
-  await request.getByRole("button", { name: "Activar" }).click();
-  await expect(admin.getByTestId("plan-request").filter({ hasText: email })).toHaveCount(0);
-  await expect(admin.getByTestId("subscription").filter({ hasText: email })).toContainText("Academia");
+  // Después del pago, el administrador genera dos códigos.
+  const generate = admin.getByTestId("generate-codes");
+  await generate.getByLabel("Plan").selectOption({ label: "Academia" });
+  await expect(generate.getByLabel("Días")).toHaveValue("30");
+  await generate.getByLabel("Cantidad").fill("2");
+  await generate.getByLabel("Nota (opcional)").fill("Compradora, transferencia");
+  await generate.getByRole("button", { name: "Generar código" }).click();
+  const fresh = admin.getByTestId("new-code");
+  await expect(fresh).toHaveCount(2);
+  const [code, spare] = await fresh.allTextContents();
+  await expect(admin.getByTestId("new-codes").getByRole("link", { name: "Mandar por WhatsApp" }).first()).toHaveAttribute("href", new RegExp(code));
 
-  // El alumno tiene el plan, el aviso en el sitio y el correo (en la carpeta de prueba).
-  await page.goto("/es/panel/plan");
+  // El alumno lo canjea (aunque lo escriba en minúsculas y con espacios).
+  const redeem = page.getByTestId("redeem-code");
+  await redeem.getByLabel("Código").fill(` ${code.toLowerCase().replace(/-/g, " ")} `);
+  await redeem.getByRole("button", { name: "Canjear" }).click();
+  await expect(page.getByTestId("redeem-code").getByRole("status")).toHaveText("¡Listo! Tu plan ya está activo.");
   await expect(page.getByTestId("current-plan")).toContainText("Academia");
   await expect(page.getByTestId("current-plan")).toContainText("Vigente hasta");
-  await expect(page.getByTestId("bell-count").filter({ visible: true })).toBeVisible();
+  await expect(page.getByTestId("plan-academia")).toContainText("Es tu plan");
+
+  // El mismo código no sirve dos veces.
+  await page.getByTestId("redeem-code").getByLabel("Código").fill(code);
+  await page.getByTestId("redeem-code").getByRole("button", { name: "Canjear" }).click();
+  await expect(page.getByTestId("redeem-code").getByRole("alert")).toHaveText("Ese código no es válido o ya se usó. Revisalo y probá de nuevo.");
+
+  // El administrador ve quién lo usó y anula el que sobró.
+  await admin.goto("/es/panel/admin/planes");
+  await expect(admin.getByTestId("plan-code").filter({ hasText: code })).toContainText("Usado");
+  await expect(admin.getByTestId("plan-code").filter({ hasText: code })).toContainText(email);
+  const spareRow = admin.getByTestId("plan-code").filter({ hasText: spare });
+  await expect(spareRow).toContainText("Disponible");
+  await spareRow.getByRole("button", { name: "Anular" }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Anular" }).click();
+  await expect(admin.getByTestId("plan-code").filter({ hasText: spare })).toContainText("Anulado");
+  await expect(admin.getByTestId("subscription").filter({ hasText: email })).toContainText("Por código");
+  await page.getByTestId("redeem-code").getByLabel("Código").fill(spare);
+  await page.getByTestId("redeem-code").getByRole("button", { name: "Canjear" }).click();
+  await expect(page.getByTestId("redeem-code").getByRole("alert")).toContainText("no es válido");
+
+  // Avisos: al administrador le llega el canje; al alumno, en el sitio y por correo (carpeta de prueba).
+  await expect(async () => {
+    await admin.goto("/es/panel/avisos");
+    await expect(admin.getByTestId("notification").filter({ hasText: "Compradora activó el plan Academia con un código" }).first()).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await page.goto("/es/panel/avisos");
   await expect(page.getByTestId("notification").filter({ hasText: "Tu plan está activo" })).toBeVisible();
   await expect.poll(() => outboxFor(email).some((mail) => mail.includes("Tu plan está activo"))).toBe(true);
@@ -101,6 +134,7 @@ test("planes: el administrador pone precio y publica; el alumno pide el plan y s
   await expect(page.getByTestId("notify-prefs").getByLabel("Mi plan · Por correo")).not.toBeChecked();
 
   // Baja del plan: vuelve al gratuito.
+  await admin.goto("/es/panel/admin/planes");
   const sub = admin.getByTestId("subscription").filter({ hasText: email });
   await sub.getByRole("button", { name: "Dar de baja" }).click();
   await admin.getByRole("dialog").getByRole("button", { name: "Confirmar" }).click();
@@ -112,51 +146,6 @@ test("planes: el administrador pone precio y publica; el alumno pide el plan y s
   await admin.goto("/es/panel/admin/estadisticas");
   await expect(admin.getByTestId("stats")).toContainText("Alumnos");
   await expect(admin.getByTestId("stats")).toContainText("Con plan pago");
-  await admin.context().close();
-});
-
-test("pagos de prueba: el alumno compra con una tarjeta inventada y el plan se activa", async ({ page, browser, baseURL, viewport, isMobile }) => {
-  test.skip(!DEMO_PAYMENTS, "Solo con PW_PAYMENTS=demo.");
-  test.setTimeout(150_000);
-  const admin = await adminPage(browser, { baseURL, viewport, isMobile });
-  await admin.goto("/es/panel/admin/planes");
-  const academy = admin.getByTestId("plan-admin-academia");
-  await academy.locator("summary").click();
-  await academy.getByLabel("Precio", { exact: true }).fill("25");
-  await academy.getByLabel("Estado").selectOption("published");
-  await academy.getByRole("button", { name: "Guardar" }).click();
-  await expect(academy.getByRole("status")).toHaveText("Guardado");
-
-  await page.goto("/es#planes");
-  await expect(page.getByText("Pagos en modo de prueba")).toBeVisible();
-  const email = await newStudent(page, "Compradora Prueba");
-  await page.goto("/es/panel/plan");
-  await expect(page.getByTestId("demo-notice")).toBeVisible();
-
-  // Los datos de la tarjeta nunca salen del navegador.
-  const sent: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST") sent.push(request.postData() ?? "");
-  });
-  await page.getByTestId("plan-academia").getByRole("button", { name: "Comprar" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Pago de prueba");
-  await dialog.getByLabel("Nombre en la tarjeta").fill("Compradora Prueba");
-  await dialog.getByLabel("Número de tarjeta").fill("4242 4242 4242 4242");
-  await dialog.getByLabel("Vencimiento (MM/AA)").fill("12/30");
-  await dialog.getByLabel("Código de seguridad").fill("123");
-  await dialog.getByRole("button", { name: /Pagar/ }).click();
-  await expect(dialog.getByRole("heading", { name: "¡Compra aprobada!" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Listo" }).click();
-  expect(sent.some((body) => body.includes("4242") || body.includes("12/30"))).toBe(false);
-
-  await expect(page.getByTestId("current-plan")).toContainText("Academia");
-  await expect(page.getByTestId("current-plan")).toContainText("Compra de prueba");
-  await expect(page.getByTestId("plan-academia")).toContainText("Es tu plan");
-
-  // El administrador la ve marcada como compra de prueba.
-  await admin.goto("/es/panel/admin/planes");
-  await expect(admin.getByTestId("subscription").filter({ hasText: email })).toContainText("Compra de prueba");
   await admin.context().close();
 });
 

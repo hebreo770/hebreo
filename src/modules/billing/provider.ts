@@ -1,8 +1,8 @@
 import "server-only";
 
 /**
- * Conector con el servicio de pagos. Hoy no hay ninguno conectado (PAYMENT_PROVIDER=none):
- * el alumno pide el plan y el administrador lo activa a mano cuando recibe el pago.
+ * Conector con un servicio de pagos. Hoy no hay ninguno: el interesado escribe por WhatsApp,
+ * paga por transferencia y la academia le manda un código que canjea en Mi plan (ver codes.ts).
  *
  * Para conectar uno (por ejemplo Lemon Squeezy) hay que implementar esta interfaz:
  * - checkoutUrl: arma el enlace de pago del servicio para ese plan y esa persona.
@@ -25,7 +25,7 @@ export interface PaymentProvider {
   verifyWebhook(request: Request): Promise<PaymentEvent | null>;
 }
 
-/** Ningún servicio conectado: el alumno pide el plan y el administrador lo activa. */
+/** Ningún servicio conectado. */
 const NONE: PaymentProvider = {
   id: "none",
   async checkoutUrl() {
@@ -36,20 +36,10 @@ const NONE: PaymentProvider = {
   },
 };
 
-/**
- * Pagos de prueba (PAYMENT_PROVIDER=demo): para mostrar y probar la compra completa sin cobrar.
- * El formulario de tarjeta no envía ningún dato al servidor; la suscripción queda marcada como "demo".
- * Apagarlo antes de cobrar de verdad.
- */
-const DEMO: PaymentProvider = { ...NONE, id: "demo" };
-
 export function paymentProvider(): PaymentProvider {
   // Cuando se conecte un servicio real (por ejemplo Lemon Squeezy), se agrega acá.
-  return process.env.PAYMENT_PROVIDER === "demo" ? DEMO : NONE;
+  return NONE;
 }
 
-/** ¿Están activos los pagos de prueba? */
-export const demoPayments = () => paymentProvider().id === "demo";
-
-/** ¿Hay un servicio de pago real conectado? Si no, los planes se piden y se activan a mano. */
-export const paymentsConnected = () => !["none", "demo"].includes(paymentProvider().id);
+/** ¿Hay un servicio de pago conectado? Hoy no: se paga por transferencia (coordinada por WhatsApp) y se canjea un código. */
+export const paymentsConnected = () => paymentProvider().id !== "none";

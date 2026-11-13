@@ -20,6 +20,7 @@ export const NOTIFICATION_TYPES = {
   plan_expiring: "account",
   plan_expired: "account",
   plan_request: "account",
+  code_redeemed: "account",
   plan_rejected: "account",
 } as const satisfies Record<string, Category>;
 

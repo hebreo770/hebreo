@@ -1,9 +1,8 @@
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { requireRole } from "@/modules/auth/session";
-import { approveRequestAction, cancelSubscriptionAction, rejectRequestAction } from "@/modules/billing/actions";
-import { AssignPlanForm, PlanEditor } from "@/modules/billing/forms";
-import { paymentsConnected } from "@/modules/billing/provider";
-import { activeSubscriptions, listPlans, pendingRequests } from "@/modules/billing/repository";
+import { cancelSubscriptionAction, voidCodeAction } from "@/modules/billing/actions";
+import { AssignPlanForm, CopyButton, GenerateCodesForm, PlanEditor, WhatsappForm } from "@/modules/billing/forms";
+import { activeSubscriptions, billingSettings, latestCodes, listPlans } from "@/modules/billing/repository";
 import { INTERVAL_DAYS, isActive } from "@/modules/billing/rules";
 import { priceLabel } from "@/modules/billing/ui";
 import { adminDb } from "@/modules/firebase/admin";
@@ -11,15 +10,18 @@ import { getDictionary, translatorFor } from "@/modules/i18n/dictionary";
 import { pickMessages } from "@/modules/i18n/format";
 import { localeFrom } from "@/modules/i18n/params";
 
+const STATUS_CLASS = { available: "bg-sea/15 text-sea-deep", used: "bg-ink/10 text-ink", void: "bg-stamp/10 text-stamp-deep" } as const;
+
 export default async function AdminPlansPage({ params }: PageProps<"/[lang]/panel/admin/planes">) {
   const locale = await localeFrom(params);
   await requireRole(locale, ["admin"]);
-  const [messages, plans, requests, subscriptions] = await Promise.all([getDictionary(locale), listPlans(), pendingRequests(), activeSubscriptions()]);
+  const [messages, plans, settings, codes, subscriptions] = await Promise.all([getDictionary(locale), listPlans(), billingSettings(), latestCodes(), activeSubscriptions()]);
   const t = translatorFor(messages);
   const m = pickMessages(messages, "plan.", "common.");
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   const planName = (id: string) => plans.find((p) => p.id === id)?.name[locale] ?? id;
   const current = subscriptions.filter((s) => isActive(s));
+  const paidPlans = plans.filter((p) => !p.isDefault).map((p) => ({ id: p.id, label: p.name[locale], days: INTERVAL_DAYS[p.interval] }));
   const userDocs = current.length ? await adminDb().getAll(...current.map((s) => adminDb().collection("users").doc(s.uid))) : [];
   const names = new Map(userDocs.map((d) => [d.id, `${d.data()?.displayName ?? ""} · ${d.data()?.email ?? ""}`]));
 
@@ -28,54 +30,56 @@ export default async function AdminPlansPage({ params }: PageProps<"/[lang]/pane
       <div>
         <h1 className="font-display text-3xl md:text-4xl">{t("plan.adminTitle")}</h1>
         <p className="mt-1 text-lg text-ink-soft">{t("plan.adminText")}</p>
-        {!paymentsConnected() && <p className="mt-2 rounded-xl bg-sun/20 p-3">{t("plan.adminManual")}</p>}
+        <p className="mt-2 rounded-xl bg-sun/20 p-3">{t("plan.adminFlow")}</p>
       </div>
 
-      <section aria-labelledby="requests-title" className="space-y-3">
-        <h2 id="requests-title" className="font-display text-2xl">{t("plan.requestsTitle", { n: requests.length })}</h2>
-        {requests.length === 0 ? (
-          <p className="card p-5 text-ink-soft">{t("plan.noRequests")}</p>
+      <section aria-labelledby="whatsapp-title" className="card space-y-3 bg-white p-5">
+        <h2 id="whatsapp-title" className="font-display text-2xl">{t("plan.whatsappTitle")}</h2>
+        <WhatsappForm m={m} value={settings.whatsapp} />
+      </section>
+
+      <section aria-labelledby="codes-title" className="card space-y-4 bg-white p-5">
+        <h2 id="codes-title" className="font-display text-2xl">{t("plan.codesTitle")}</h2>
+        <p className="text-ink-soft">{t("plan.codesText")}</p>
+        <GenerateCodesForm m={m} plans={paidPlans} />
+        <h3 className="font-display text-xl">{t("plan.codesListTitle")}</h3>
+        {codes.length === 0 ? (
+          <p className="text-ink-soft">{t("plan.codesNone")}</p>
         ) : (
-          <ul className="space-y-3">
-            {requests.map((r) => {
-              const plan = plans.find((p) => p.id === r.planId);
-              return (
-                <li key={r.id} className="card flex flex-wrap items-end gap-4 bg-white p-4" data-testid="plan-request">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">
-                      {r.userName} <span className="font-normal text-ink-soft" dir="ltr">{r.userEmail}</span>
-                      {!r.emailVerified && <span className="ms-2 badge bg-sun/30 text-ink">{t("plan.emailUnverified")}</span>}
-                    </p>
-                    <p>{planName(r.planId)}{plan ? ` · ${priceLabel(t, plan, locale)}` : ""}</p>
-                    {r.message && <p dir="auto" className="text-sm text-ink-soft">«{r.message}»</p>}
-                    {r.createdAt && <p className="text-xs text-ink-soft">{dateFormat.format(new Date(r.createdAt))}</p>}
-                  </div>
-                  <form action={approveRequestAction} className="flex items-end gap-2">
-                    <input type="hidden" name="requestId" value={r.id} />
-                    <label className="block">
-                      <span className="field-label">{t("plan.days")}</span>
-                      <input name="days" type="number" min={1} max={3650} defaultValue={INTERVAL_DAYS[plan?.interval ?? "month"]} className="field-input w-24" />
-                    </label>
-                    <button type="submit" className="btn btn-primary btn-small">{t("plan.approve")}</button>
-                  </form>
-                  <ConfirmForm
-                    action={rejectRequestAction}
-                    hidden={{ requestId: r.id }}
-                    triggerLabel={t("plan.reject")}
-                    title={t("plan.rejectTitle", { name: r.userName })}
-                    text={t("plan.rejectText")}
-                    confirmLabel={t("plan.reject")}
-                    cancelLabel={t("common.back")}
-                    dialogFields={
-                      <label className="block">
-                        <span className="field-label">{t("plan.rejectReason")}</span>
-                        <input name="reason" maxLength={200} className="field-input" />
-                      </label>
-                    }
-                  />
-                </li>
-              );
-            })}
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {codes.map((c) => (
+              <li key={c.code} className="flex flex-wrap items-center gap-3 p-3" data-testid="plan-code">
+                <span className="min-w-0 flex-1">
+                  <code dir="ltr" className="font-mono font-semibold tracking-wider">{c.code}</code>
+                  <span className={`badge ms-2 ${STATUS_CLASS[c.status]}`}>{t(`plan.codeStatus_${c.status}`)}</span>
+                  <span className="block text-sm text-ink-soft">
+                    {planName(c.planId)} · {t("plan.codeDays", { n: c.days })}
+                    {c.note && <> · <span dir="auto">{c.note}</span></>}
+                    {c.createdAt && <> · {dateFormat.format(new Date(c.createdAt))}</>}
+                  </span>
+                  {c.status === "used" && (
+                    <span className="block text-sm">
+                      {t("plan.codeUsedBy", { name: c.usedByName ?? "—", date: c.usedAt ? dateFormat.format(new Date(c.usedAt)) : "" })}
+                      {c.usedByEmail && <span dir="ltr" className="text-ink-soft"> · {c.usedByEmail}</span>}
+                    </span>
+                  )}
+                </span>
+                {c.status === "available" && (
+                  <>
+                    <CopyButton text={c.code} label={t("plan.copy")} doneLabel={t("plan.copied")} />
+                    <ConfirmForm
+                      action={voidCodeAction}
+                      hidden={{ code: c.code }}
+                      triggerLabel={t("plan.codeVoid")}
+                      title={t("plan.codeVoidTitle", { code: c.code })}
+                      text={t("plan.codeVoidText")}
+                      confirmLabel={t("plan.codeVoid")}
+                      cancelLabel={t("common.back")}
+                    />
+                  </>
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </section>
@@ -83,7 +87,7 @@ export default async function AdminPlansPage({ params }: PageProps<"/[lang]/pane
       <section aria-labelledby="assign-title" className="card space-y-3 bg-white p-5">
         <h2 id="assign-title" className="font-display text-2xl">{t("plan.assignTitle")}</h2>
         <p className="text-ink-soft">{t("plan.assignText")}</p>
-        <AssignPlanForm m={m} plans={plans.filter((p) => !p.isDefault).map((p) => ({ id: p.id, label: p.name[locale], days: INTERVAL_DAYS[p.interval] }))} />
+        <AssignPlanForm m={m} plans={paidPlans} />
       </section>
 
       <section aria-labelledby="subs-title" className="space-y-3">
@@ -100,6 +104,7 @@ export default async function AdminPlansPage({ params }: PageProps<"/[lang]/pane
                     {planName(s.planId)} · {s.endsAt ? t("plan.until", { date: dateFormat.format(new Date(s.endsAt)) }) : t("plan.noEnd")}
                   </span>
                   {s.source === "demo" && <span className="badge mt-1 bg-sun/30 text-ink">{t("plan.demoBadge")}</span>}
+                  {s.source === "code" && <span className="badge mt-1 bg-sea/15 text-sea-deep">{t("plan.sourceCode")}</span>}
                 </span>
                 <ConfirmForm
                   action={cancelSubscriptionAction}

@@ -57,6 +57,7 @@ export async function exportUserData(uid: string) {
     if (name === "conversations") continue;
     result[name] = rows(await docs(query));
   }
+  result.codesRedeemed = rows(await docs(db().collection("planCodes").where("usedBy", "==", uid)));
   const conversations = await docs(queries.conversations);
   result.myMessages = (
     await Promise.all(conversations.map(async (c) => rows(await docs(c.ref.collection("messages").where("from", "==", uid)))))
@@ -75,7 +76,8 @@ async function deleteAll(refs: DocumentReference[]) {
 /**
  * Borra la cuenta y los datos personales: perfil, progreso, juego, comunidad (publicaciones,
  * comentarios, mensajes), llamadas, plan, avisos y certificados. Libera los horarios reservados.
- * Lo que queda: el registro de auditoría y los totales anónimos de uso.
+ * Lo que queda: el registro de auditoría, los totales anónimos de uso y los códigos de plan
+ * que canjeó, sin nombre ni correo.
  */
 export async function deleteUserData(uid: string) {
   const queries = ownedQueries(uid);
@@ -106,6 +108,11 @@ export async function deleteUserData(uid: string) {
   limits.docs.forEach((d) => refs.push(d.ref));
   refs.push(...Object.values(singleDocs(uid)));
   await deleteAll(refs);
+
+  // Los códigos que canjeó quedan como registro del pago, pero sin sus datos personales.
+  for (const code of await docs(db().collection("planCodes").where("usedBy", "==", uid))) {
+    await code.ref.update({ usedBy: FieldValue.delete(), usedByName: "—", usedByEmail: FieldValue.delete() });
+  }
 
   await adminAuth().deleteUser(uid).catch((error: { code?: string }) => {
     if (error.code !== "auth/user-not-found") throw error;

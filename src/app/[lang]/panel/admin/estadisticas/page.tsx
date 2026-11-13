@@ -3,7 +3,7 @@ import { Timestamp, type Query } from "firebase-admin/firestore";
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { usageHistory } from "@/modules/ai/usage";
 import { requireRole } from "@/modules/auth/session";
-import { activeSubscriptions, listPlans, pendingRequests } from "@/modules/billing/repository";
+import { activeSubscriptions, listPlans } from "@/modules/billing/repository";
 import { formatPrice, isActive, monthlyEquivalent } from "@/modules/billing/rules";
 import { requestNow } from "@/modules/calls/time";
 import { revokeCertificateAction } from "@/modules/certificates/actions";
@@ -24,7 +24,7 @@ export default async function StatsPage({ params }: PageProps<"/[lang]/panel/adm
   const since = (days: number) => Timestamp.fromMillis(now - days * 86_400_000);
   const monthStart = Timestamp.fromDate(new Date(new Date(now).toISOString().slice(0, 7) + "-01T00:00:00Z"));
 
-  const [users, newStudents, active7, active30, lessons30, attempts30, missions30, callsMonth, posts7, plans, subs, requests, ai, certificates] = await Promise.all([
+  const [users, newStudents, active7, active30, lessons30, attempts30, missions30, callsMonth, posts7, plans, subs, ai, certificates] = await Promise.all([
     countUsers(),
     count(db.collection("users").where("role", "==", "student").where("createdAt", ">=", since(30))),
     count(db.collection("users").where("role", "==", "student").where("stats.lastActivityAt", ">=", since(7))),
@@ -36,7 +36,6 @@ export default async function StatsPage({ params }: PageProps<"/[lang]/panel/adm
     count(db.collection("posts").where("status", "==", "visible").where("createdAt", ">=", since(7))),
     listPlans(),
     activeSubscriptions(),
-    pendingRequests(),
     usageHistory(7),
     latestCertificates(20),
   ]);
@@ -58,7 +57,7 @@ export default async function StatsPage({ params }: PageProps<"/[lang]/panel/adm
   const tiles: [string, string | number, string?][] = [
     [t("stats.students"), users.student, t("stats.newStudents", { n: newStudents })],
     [t("stats.active7"), active7, t("stats.active30", { n: active30 })],
-    [t("stats.paying"), current.length, requests.length ? t("stats.pendingRequests", { n: requests.length }) : undefined],
+    [t("stats.paying"), current.length],
     [t("stats.revenue"), revenue.size ? [...revenue].map(([c, v]) => formatPrice(Math.round(v), c as never, locale)).join(" + ") : "—", t("stats.revenueHelp")],
     [t("stats.lessons30"), lessons30, t("stats.attempts30", { n: attempts30 })],
     [t("stats.missions30"), missions30],

@@ -4,7 +4,6 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PanelNav, type PanelLink } from "@/components/PanelNav";
 import { panelPath, type Role } from "@/modules/auth/roles";
 import { requireUser } from "@/modules/auth/session";
-import { pendingRequests } from "@/modules/billing/repository";
 import { countSoonForTeacher } from "@/modules/calls/repository";
 import { countOpenReports, getMember, inboxCounts } from "@/modules/community/repository";
 import { getTranslator } from "@/modules/i18n/dictionary";
@@ -31,7 +30,6 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
     moderator ? countSoonForTeacher(user.uid).catch(() => 0) : 0,
     unreadCount(user.uid).catch(() => 0),
   ]);
-  const planRequests = user.role === "admin" ? (await pendingRequests().catch(() => [])).length : 0;
   const bell = (
     <Link
       href={`/${locale}/panel/avisos`}
@@ -69,7 +67,7 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
           { href: `/${locale}/panel/admin/cursos`, label: t("panel.navCourses"), icon: "book" },
           { href: `/${locale}/panel/admin/videos`, label: t("panel.navVideos"), icon: "video" },
           { href: `/${locale}/panel/admin/traducciones`, label: t("panel.navTranslations"), icon: "translations" },
-          { href: `/${locale}/panel/admin/planes`, label: t("panel.navPlans"), icon: "star", count: planRequests },
+          { href: `/${locale}/panel/admin/planes`, label: t("panel.navPlans"), icon: "star" },
           { href: `/${locale}/panel/admin/estadisticas`, label: t("panel.navStats"), icon: "chart" },
         ] satisfies PanelLink[])
       : []),

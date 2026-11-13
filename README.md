@@ -20,7 +20,7 @@ Academia de español para hebreohablantes: cursos, juego, personajes con IA, com
 - Videollamadas con el enlace de Google Meet o Zoom del profesor, que se entrega solo a quien reservó y desde 15 minutos antes. También se pueden agregar al calendario con recordatorios.
 - Informe previo a cada llamada (nivel, habilidades, última misión, objetivo sugerido), observaciones después de la llamada y actividades de refuerzo personalizadas.
 - Planes editables desde el panel (nombre, precio, moneda, beneficios y límites). El plan gratuito abre la primera semana, los dos primeros días de la ciudad y algunas conversaciones con IA.
-- Pedido de plan por parte del alumno y activación por el administrador. Todavía no hay un servicio de pagos conectado; la estructura está lista para sumarlo.
+- Compra de planes por WhatsApp: el pago se coordina por transferencia y el administrador genera un código que el alumno canjea en Mi plan. No hay un servicio de pagos conectado; la estructura está lista para sumarlo.
 - Avisos en el sitio (campana) y por correo, con preferencias por tipo, más tareas diarias: recordatorio de llamadas, plan por vencer y recordatorio de práctica.
 - Certificados de finalización con código verificable y página pública para comprobarlos.
 - Estadísticas para el administrador: alumnos, actividad, planes, ingreso estimado y consumo de IA.

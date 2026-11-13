@@ -8,7 +8,7 @@ export const ACTION_LIMITS = {
   reaction: { max: 300, windowSec: 3600 },
   verification: { max: 3, windowSec: 3600 },
   clientError: { max: 20, windowSec: 3600 },
-  demoPurchase: { max: 10, windowSec: 3600 },
+  codeRedeem: { max: 10, windowSec: 3600 },
 } as const;
 
 export type LimitedServerAction = keyof typeof ACTION_LIMITS;

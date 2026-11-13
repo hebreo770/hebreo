@@ -1,10 +1,8 @@
-import { ConfirmForm } from "@/components/ConfirmForm";
 import { userUsageToday } from "@/modules/ai/usage";
 import { requireRole } from "@/modules/auth/session";
-import { cancelRequestAction } from "@/modules/billing/actions";
-import { DemoCheckoutButton, RequestPlanButton } from "@/modules/billing/forms";
-import { demoPayments, paymentsConnected } from "@/modules/billing/provider";
-import { entitlementsFor, listPlans, myPendingRequest } from "@/modules/billing/repository";
+import { whatsappLink } from "@/modules/billing/codes";
+import { RedeemCodeForm } from "@/modules/billing/forms";
+import { billingSettings, entitlementsFor, listPlans } from "@/modules/billing/repository";
 import { callsLeft, monthKey } from "@/modules/billing/rules";
 import { PlanCard, limitLines, priceLabel } from "@/modules/billing/ui";
 import { individualCallsInMonth, studentBookings } from "@/modules/calls/repository";
@@ -16,11 +14,11 @@ import { localeFrom } from "@/modules/i18n/params";
 export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan">) {
   const locale = await localeFrom(params);
   const user = await requireRole(locale, ["student"]);
-  const [messages, entitlements, plans, pending, usage, bookings, now] = await Promise.all([
+  const [messages, entitlements, plans, settings, usage, bookings, now] = await Promise.all([
     getDictionary(locale),
     entitlementsFor(user),
     listPlans(),
-    myPendingRequest(user.uid),
+    billingSettings(),
     userUsageToday(user.uid),
     studentBookings(user.uid, 60),
     requestNow(),
@@ -31,8 +29,6 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
   const usedCalls = individualCallsInMonth(bookings, monthKey(now));
   const available = plans.filter((p) => p.status === "published" && !p.isDefault && p.price !== null);
-  const pendingPlan = pending ? plans.find((p) => p.id === pending.planId) : null;
-  const demo = demoPayments();
 
   return (
     <div className="animate-fade-up space-y-8">
@@ -64,28 +60,15 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
         </dl>
       </section>
 
-      {pending && (
-        <section className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-sun bg-sun/10 p-4" data-testid="pending-request">
-          <p className="min-w-0 flex-1">{t("plan.pendingText", { plan: pendingPlan?.name[locale] ?? pending.planId })}</p>
-          <ConfirmForm
-            action={cancelRequestAction}
-            hidden={{ requestId: pending.id }}
-            triggerLabel={t("plan.cancelRequest")}
-            title={t("plan.cancelRequest")}
-            text={t("plan.cancelRequestText")}
-            confirmLabel={t("common.confirm")}
-            cancelLabel={t("common.back")}
-          />
-        </section>
-      )}
+      <section aria-labelledby="code-title" className="card space-y-2 bg-white p-5">
+        <h2 id="code-title" className="font-display text-2xl">{t("plan.codeTitle")}</h2>
+        <p className="text-ink-soft">{t("plan.codeText")}</p>
+        <RedeemCodeForm m={m} />
+      </section>
 
       <section aria-labelledby="plans-title" className="space-y-4">
         <h2 id="plans-title" className="font-display text-2xl">{t("plan.othersTitle")}</h2>
-        {demo ? (
-          <p className="rounded-xl border-2 border-sun bg-sun/15 p-3 font-semibold" data-testid="demo-notice">{t("plan.demoNotice")}</p>
-        ) : (
-          !paymentsConnected() && <p className="text-ink-soft">{t("plan.manualPayment")}</p>
-        )}
+        <p className="text-ink-soft" data-testid="how-to-buy">{t(settings.whatsapp ? "plan.howToBuy" : "plan.howToBuySoon")}</p>
         {available.length === 0 ? (
           <p className="card p-6 text-center text-ink-soft">{t("plan.noneYet")}</p>
         ) : (
@@ -94,11 +77,16 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/panel/plan
               <PlanCard key={p.id} plan={p} t={t} locale={locale} highlight={p.id === plan?.id}>
                 {p.id === plan?.id && paid ? (
                   <span className="badge bg-sea/15 text-sea-deep">✓ {t("plan.yourPlan")}</span>
-                ) : demo ? (
-                  <DemoCheckoutButton m={m} planId={p.id} planName={p.name[locale]} priceText={priceLabel(t, p, locale)} />
-                ) : pending ? null : (
-                  <RequestPlanButton m={m} planId={p.id} planName={p.name[locale]} />
-                )}
+                ) : settings.whatsapp ? (
+                  <a
+                    href={whatsappLink(settings.whatsapp, t("plan.whatsappStudentText", { plan: p.name[locale], price: priceLabel(t, p, locale), email: user.email }))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary w-full"
+                  >
+                    {t("plan.wantWhatsapp")}
+                  </a>
+                ) : null}
               </PlanCard>
             ))}
           </div>

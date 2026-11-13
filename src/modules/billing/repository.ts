@@ -5,12 +5,16 @@ import { cached } from "@/modules/cache";
 import { adminDb } from "@/modules/firebase/admin";
 import type { AppUser } from "@/modules/users/repository";
 import { CURRENCIES, FREE_FALLBACK, INTERVALS, STAFF_LIMITS, isActive, type PlanLimits } from "./rules";
-import type { Plan, PlanRequest, Subscription } from "./types";
+import type { Plan, PlanCode, Subscription } from "./types";
 
 export const plansCol = () => adminDb().collection("plans");
 export const subscriptionsCol = () => adminDb().collection("subscriptions");
+/** Pedidos de plan del sistema anterior: solo se leen para exportar o borrar los datos de una persona. */
 export const planRequestsCol = () => adminDb().collection("planRequests");
+export const planCodesCol = () => adminDb().collection("planCodes");
+export const billingSettingsDoc = () => adminDb().collection("settings").doc("billing");
 export const PLANS_TAG = "plans";
+export const BILLING_SETTINGS_TAG = "billing-settings";
 
 const iso = (value: unknown) => (value instanceof Timestamp ? value.toDate().toISOString() : null);
 
@@ -70,7 +74,7 @@ export function toSubscription(snap: DocumentSnapshot): Subscription | null {
     status: d.status === "cancelled" || d.status === "expired" ? d.status : "active",
     startedAt: iso(d.startedAt),
     endsAt: iso(d.endsAt),
-    source: d.source === "provider" || d.source === "demo" ? d.source : "manual",
+    source: d.source === "provider" || d.source === "demo" || d.source === "code" ? d.source : "manual",
   };
 }
 
@@ -99,30 +103,37 @@ export const entitlementsFor = cache(async (user: Pick<AppUser, "uid" | "role">)
   return { plan, subscription, limits: plan?.limits ?? FREE_FALLBACK, paid: !!current && !current.isDefault };
 });
 
-function toRequest(snap: DocumentSnapshot): PlanRequest | null {
+/** Número de WhatsApp para consultas y pagos ("" = sin configurar). */
+export const billingSettings = () =>
+  cached(
+    async () => {
+      const d = (await billingSettingsDoc().get()).data() ?? {};
+      return { whatsapp: typeof d.whatsapp === "string" ? d.whatsapp : "" };
+    },
+    ["billing-settings"],
+    [BILLING_SETTINGS_TAG],
+  );
+
+function toCode(snap: DocumentSnapshot): PlanCode | null {
   const d = snap.data();
   if (!d) return null;
   return {
-    id: snap.id,
-    uid: d.uid,
-    userName: String(d.userName ?? ""),
-    userEmail: String(d.userEmail ?? ""),
-    emailVerified: d.emailVerified === true,
-    planId: d.planId,
-    message: String(d.message ?? ""),
-    status: d.status === "approved" || d.status === "rejected" ? d.status : "pending",
+    code: snap.id,
+    planId: String(d.planId ?? ""),
+    days: Number(d.days ?? 0),
+    note: String(d.note ?? ""),
+    status: d.status === "used" || d.status === "void" ? d.status : "available",
     createdAt: iso(d.createdAt),
+    usedByName: d.usedByName ? String(d.usedByName) : null,
+    usedByEmail: d.usedByEmail ? String(d.usedByEmail) : null,
+    usedAt: iso(d.usedAt),
   };
 }
 
-export async function pendingRequests() {
-  const snap = await planRequestsCol().where("status", "==", "pending").orderBy("createdAt", "desc").limit(100).get();
-  return snap.docs.map(toRequest).filter((r): r is PlanRequest => r !== null);
-}
-
-export async function myPendingRequest(uid: string) {
-  const snap = await planRequestsCol().where("uid", "==", uid).where("status", "==", "pending").limit(1).get();
-  return snap.docs[0] ? toRequest(snap.docs[0]) : null;
+/** Últimos códigos generados, del más nuevo al más viejo. */
+export async function latestCodes(limit = 60): Promise<PlanCode[]> {
+  const snap = await planCodesCol().orderBy("createdAt", "desc").limit(limit).get();
+  return snap.docs.map(toCode).filter((c): c is PlanCode => c !== null);
 }
 
 export async function activeSubscriptions(): Promise<Subscription[]> {

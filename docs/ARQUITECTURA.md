@@ -81,7 +81,9 @@ Los módulos futuros (academia, juego, IA, comunidad, profesor, pagos) se agrega
 | `settings/calls` | Condiciones para reservar que elige el administrador |
 | `plans` | Planes: nombre, precio, moneda, período, beneficios y límites |
 | `subscriptions` | Plan vigente de cada alumno y hasta cuándo |
-| `planRequests` | Pedidos de plan de los alumnos |
+| `planCodes` | Códigos de canje: plan, días, nota, estado (disponible, usado, anulado) y quién lo usó |
+| `settings/billing` | Número de WhatsApp de la academia para consultas y pagos |
+| `planRequests` | Pedidos de plan del sistema anterior (solo se leen al exportar o borrar una cuenta) |
 | `notifications` | Avisos del sitio (la campana) |
 | `certificates` | Certificados emitidos, con su código verificable |
 
@@ -144,7 +146,8 @@ Los textos originales están en `src/modules/i18n/messages/`. Lo editado desde e
 
 - **Planes sin precios en el código:** `scripts/content/plans.ts` carga los cuatro planes del proyecto; los pagos quedan en borrador y sin precio. El administrador pone precio y publica. Un plan sin precio no se puede publicar.
 - **Límites:** `src/modules/billing/rules.ts` (con pruebas). `entitlementsFor` calcula los límites de cada alumno: los de su plan vigente o, si no tiene, los del gratuito. Se aplican en el servidor: semanas de los cursos, días de la ciudad, conversaciones y audios de IA por día, llamadas individuales por mes, encuentros grupales y certificados. El profesor puede abrir una semana aunque el plan no la incluya.
-- **Pagos:** `src/modules/billing/provider.ts` define el conector. Hoy es `none`: el alumno pide el plan y el administrador lo activa cuando recibe el pago. Con un servicio conectado, el plan se activa solo cuando llega el aviso firmado a `/api/pagos/aviso`, nunca porque el navegador diga que pagó. No se guardan datos de tarjetas.
+- **Pagos por WhatsApp y códigos:** el interesado toca «Quiero este plan» y se abre WhatsApp con su pedido escrito (plan, precio y correo). La academia coordina el pago por transferencia y, cuando lo confirma, genera un código en Panel → Planes y se lo manda. El alumno lo canjea en Mi plan: en una sola transacción el código queda usado y el plan se activa por los días del código (`src/modules/billing/codes.ts`, `redeemCodeAction`). Los códigos tienen 12 caracteres al azar y el canje tiene un tope de 10 intentos por hora. Al borrar una cuenta, los códigos que canjeó quedan sin nombre ni correo.
+- **Servicio de pagos (futuro):** `src/modules/billing/provider.ts` define el conector. Hoy es `none`. Con un servicio conectado, el plan se activa solo cuando llega el aviso firmado a `/api/pagos/aviso`, nunca porque el navegador diga que pagó. No se guardan datos de tarjetas.
 - **Avisos:** `notify()` crea el aviso en el sitio y manda el correo según las preferencias de cada persona. Se ejecuta después de responder (`after`), así nunca demora ni hace fallar la acción. Los correos usan Resend; sin dominio se guardan en `.media/outbox`.
 - **Tareas diarias:** `/api/cron/diario`, que Vercel Cron llama una vez por día con `CRON_SECRET` (ver `vercel.json`). Manda recordatorios de llamadas, avisa planes por vencer, da de baja los vencidos y recuerda practicar a quien no entra hace 3 días. Cada aviso se marca para no repetirse.
 - **Certificados:** se emiten solos al completar el curso, si el plan los incluye; si no, el alumno los pide después desde el curso. El código es aleatorio (10 caracteres sin letras que se confundan) y la página `/certificado/[código]` es pública para verificarlo. El administrador puede anularlos. Aclaran que no son un título oficial.
