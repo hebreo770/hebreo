@@ -1163,5 +1163,9 @@
   "plan.codeVoidText": "Nadie va a poder canjearlo. No se puede deshacer.",
   "plan.sourceCode": "Por código",
   "notify.code_redeemed.title": "Código canjeado",
-  "notify.code_redeemed.body": "{name} activó el plan {plan} con un código."
+  "notify.code_redeemed.body": "{name} activó el plan {plan} con un código.",
+  "videos.lesson": "Se muestra en la lección",
+  "videos.noLesson": "— Ninguna todavía —",
+  "videos.errorNotReady": "El video todavía no terminó de subirse.",
+  "videos.assignHint": "Después de subir un video, elegí abajo en qué lección se muestra. Aparece arriba de la lección, antes de la evaluación."
 }

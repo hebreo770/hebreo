@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requestLocale, requireRole } from "@/modules/auth/session";
+import { adminDb } from "@/modules/firebase/admin";
 import { signedUploadUrl, storedSize, removeStored } from "@/modules/media/storage";
 import { logError } from "@/modules/observability/logger";
 import { writeAudit } from "@/modules/users/repository";
@@ -414,6 +415,41 @@ export async function renameVideoAction(_: ActionState, form: FormData): Promise
     videosCol().doc(String(form.get("videoId"))).update({ title: title.data }).then(() => {}),
   );
   revalidatePath("/[lang]/panel/admin", "layout");
+  return result;
+}
+
+/**
+ * Elige en qué lección se muestra un video (un video por lección). El video aparece arriba de la
+ * lección y, si el curso lo pide, la evaluación se habilita cuando el alumno lo termina de ver.
+ * lessonId vacío = el video deja de usarse en las lecciones.
+ */
+export async function assignVideoToLessonAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const videoId = String(form.get("videoId") ?? "");
+  const lessonId = String(form.get("lessonId") ?? "");
+  if (!videoId || videoId.includes("/") || lessonId.includes("/")) return { status: "error", error: "common.error" };
+  const video = (await videosCol().doc(videoId).get()).data();
+  if (!video || video.status !== "ready") return { status: "error", error: "videos.errorNotReady" };
+  const target = lessonId ? await lessonsCol().doc(lessonId).get() : null;
+  if (lessonId && !target?.exists) return { status: "error", error: "common.error" };
+  const previous = await lessonsCol().where("videoId", "==", videoId).get();
+  const courses = new Set<string>();
+  const result = await run("admin.assignVideo", async () => {
+    const batch = adminDb().batch();
+    for (const doc of previous.docs) {
+      if (doc.id === lessonId) continue;
+      batch.update(doc.ref, { videoId: null });
+      courses.add(doc.data().courseId as string);
+    }
+    if (target) {
+      batch.update(target.ref, { videoId });
+      courses.add(target.data()?.courseId as string);
+    }
+    await batch.commit();
+    await writeAudit({ actorUid: admin.uid, action: "video.assign", target: videoId, detail: lessonId || "-" });
+  });
+  for (const courseId of courses) refresh(courseId);
+  if (courses.size === 0) refresh();
   return result;
 }
 

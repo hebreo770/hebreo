@@ -1163,5 +1163,9 @@
   "plan.codeVoidText": "אף אחד לא יוכל לממש אותו. אי אפשר לבטל את הפעולה.",
   "plan.sourceCode": "באמצעות קוד",
   "notify.code_redeemed.title": "קוד מומש",
-  "notify.code_redeemed.body": "{name} הפעיל/ה את תוכנית {plan} באמצעות קוד."
+  "notify.code_redeemed.body": "{name} הפעיל/ה את תוכנית {plan} באמצעות קוד.",
+  "videos.lesson": "מוצג בשיעור",
+  "videos.noLesson": "— עדיין באף שיעור —",
+  "videos.errorNotReady": "הסרטון עדיין לא סיים לעלות.",
+  "videos.assignHint": "אחרי שמעלים סרטון, בחרו למטה באיזה שיעור הוא יוצג. הוא מופיע בראש השיעור, לפני המבחן."
 }

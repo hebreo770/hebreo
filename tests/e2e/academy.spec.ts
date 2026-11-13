@@ -211,8 +211,7 @@ test("administrador: arma un curso con video y el alumno lo completa", async ({ 
   await addLesson.getByRole("button", { name: "Agregar lección" }).click();
   await week.getByRole("link", { name: "Editar lección" }).click();
 
-  // 4. Asignar el video, publicar y crear una pregunta.
-  await admin.locator("#videoId").selectOption({ label: `${videoTitle} (0:03)` });
+  // 4. Publicar la lección y crear una pregunta (el video se asigna después, desde Videos).
   await admin.locator("#status").selectOption("published");
   await admin.getByRole("button", { name: "Guardar lección" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "Guardado" }).first()).toBeVisible();
@@ -225,9 +224,18 @@ test("administrador: arma un curso con video y el alumno lo completa", async ({ 
   await q.getByRole("radio", { name: "De colores" }).check();
   await admin.getByRole("button", { name: "Guardar evaluación" }).click();
   await expect(admin.getByText("Guardado").last()).toBeVisible();
+
+  // 5. Desde Videos, elegir en qué lección se muestra el video.
+  await admin.goto("/es/panel/admin/videos");
+  const row = admin.getByTestId(`video-${videoTitle}`);
+  await row.getByLabel("Se muestra en la lección").selectOption({ label: `Curso de prueba ${stamp} · Semana de prueba · Lección con video` });
+  await row.getByTestId("assign-video").getByRole("button", { name: "Guardar" }).click();
+  await expect(row.getByRole("status")).toHaveText("Guardado");
+  await admin.reload();
+  await expect(admin.getByTestId(`video-${videoTitle}`).getByLabel("Se muestra en la lección")).toHaveValue(/.+/);
   await adminContext.close();
 
-  // 5. Un alumno nuevo mira el video y recién entonces rinde.
+  // 6. Un alumno nuevo mira el video y recién entonces rinde.
   await newStudent(page, "Mira Video");
   await page.goto(`/es/panel/curso/${courseId}`);
   await page.getByRole("link", { name: /Lección con video/ }).click();
