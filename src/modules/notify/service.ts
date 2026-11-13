@@ -63,7 +63,7 @@ export async function notify(uid: string, type: NotificationType, params: Notifi
       await sendEmail({
         to: user.email,
         subject: title,
-        html: emailHtml({ locale, brand: messages["brand.name"] ?? "Viví", title, body, cta: messages["notify.emailCta"] ?? "Abrir", url, footer }),
+        html: emailHtml({ locale, brand: messages["brand.name"] ?? "Español para viajeros", title, body, cta: messages["notify.emailCta"] ?? "Abrir", url, footer }),
         text: `${title}\n\n${body}\n\n${url}\n\n${footer}`,
       });
     }

@@ -38,7 +38,7 @@ export default async function CertificatePage({ params }: PageProps<"/[lang]/cer
             {t("certificate.revoked")}
           </p>
         )}
-        <div className="flex justify-center"><Logo locale={locale} name={t("brand.name")} /></div>
+        <div className="flex justify-center"><Logo locale={locale} name={t("brand.name")} className="h-14 w-auto" /></div>
         <p className="mt-8 text-sm font-semibold tracking-[0.3em] text-stamp uppercase">{t("certificate.title")}</p>
         <p className="mt-6 text-lg text-ink-soft">{t("certificate.certifies")}</p>
         <h1 className="mt-2 font-display text-4xl md:text-5xl" data-testid="certificate-name">{certificate.studentName}</h1>

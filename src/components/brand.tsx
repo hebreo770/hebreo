@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { Locale } from "@/modules/i18n/config";
 
-export function Logo({ locale, name }: { locale: Locale; name: string }) {
+/** Medidas reales de cada logo (para que la página no salte al cargarlo). */
+const LOGO_SIZE: Record<Locale, { width: number; height: number }> = { es: { width: 900, height: 261 }, he: { width: 900, height: 285 } };
+
+/** Logo de la academia: en español «Español para viajeros» y en hebreo «ספרדית למטיילים». */
+export function Logo({ locale, name, className = "h-10 w-auto" }: { locale: Locale; name: string; className?: string }) {
   return (
-    <Link href={`/${locale}`} className="inline-flex items-center gap-2" dir="ltr">
-      <svg viewBox="0 0 40 40" className="size-9" aria-hidden="true">
-        <circle cx="20" cy="20" r="17" fill="none" stroke="var(--color-stamp)" strokeWidth="3" strokeDasharray="3.5 2.5" />
-        <path d="M12 13l8 16 8-16" fill="none" stroke="var(--color-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="28.5" cy="10.5" r="3" fill="var(--color-sun)" />
-      </svg>
-      <span className="font-display text-2xl">{name}</span>
+    <Link href={`/${locale}`} className="inline-flex shrink-0 items-center">
+      {/* eslint-disable-next-line @next/next/no-img-element -- logo fijo y liviano, igual en todas las páginas */}
+      <img src={`/brand/logo-${locale}.webp`} alt={name} width={LOGO_SIZE[locale].width} height={LOGO_SIZE[locale].height} className={className} />
     </Link>
   );
 }

@@ -1,4 +1,4 @@
-# Viví (nombre provisional)
+# Español para viajeros · ספרדית למטיילים
 
 Academia de español para hebreohablantes: cursos, juego, personajes con IA, comunidad y profesor real.
 

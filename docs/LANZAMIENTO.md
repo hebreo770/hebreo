@@ -65,7 +65,7 @@ Gratis hasta 10 GB, sin costo por reproducción. Los pasos detallados (depósito
 
 1. **Vos:** creá la cuenta en <https://resend.com> (gratis: 3.000 correos por mes).
 2. Verificá tu dominio: Resend te da unos registros DNS para copiar en tu proveedor de dominio.
-3. Creá una clave de API y cargala en Vercel como `RESEND_API_KEY`. `EMAIL_FROM`, por ejemplo: `Viví <avisos@TU-DOMINIO>`. `EMAIL_PROVIDER=resend`.
+3. Creá una clave de API y cargala en Vercel como `RESEND_API_KEY`. `EMAIL_FROM`, por ejemplo: `Español para viajeros <avisos@TU-DOMINIO>`. `EMAIL_PROVIDER=resend`.
 
 ## 5. Primer administrador y puesta en marcha
 

@@ -168,7 +168,7 @@ export function buildIcs(input: { uid: string; startAt: string; endAt: string; t
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Vivi//Videollamadas//ES",
+    "PRODID:-//EspanolParaViajeros//Videollamadas//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
