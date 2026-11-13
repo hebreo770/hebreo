@@ -1,44 +1,36 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- miniaturas fijas de 64 px de los personajes */
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { Messages } from "@/modules/i18n/format";
 import { saveAvatarAction } from "./actions";
-import { AvatarSvg } from "./AvatarSvg";
-import { HAIR_COLORS, HAIR_STYLES, SHIRTS, SKINS, type Avatar } from "./types";
+import { CHARACTERS, characterPreview, playerCharacter, type CharacterId } from "./three/assets";
+import { HAIR_COLORS, SHIRTS, SKINS, type Avatar } from "./types";
 
-function Swatches<T extends string>(props: { legend: string; values: readonly T[]; value: T; onChange: (v: T) => void; label?: (v: T) => string; color?: boolean }) {
-  return (
-    <fieldset>
-      <legend className="field-label">{props.legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {props.values.map((value, index) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={props.value === value}
-            // Los colores se nombran «Opción 1, 2...» para los lectores de pantalla, no con su código.
-            aria-label={props.label ? props.label(value) : `${props.legend} ${index + 1}`}
-            onClick={() => props.onChange(value)}
-            className={`flex min-h-11 min-w-11 items-center justify-center rounded-full border-[3px] px-3 text-sm font-semibold transition ${
-              props.value === value ? "border-ink" : "border-transparent"
-            } ${props.color ? "" : "bg-white"}`}
-            style={props.color ? { backgroundColor: value } : undefined}
-          >
-            {!props.color && props.label?.(value)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
+const CharacterStage = dynamic(() => import("./three/CharacterStage"), { ssr: false, loading: () => <div className="size-full animate-pulse rounded-2xl bg-paper-deep" /> });
+
+/** Datos 2D que acompañan al personaje 3D (los usa el retrato de la comunidad si falta el 3D). */
+function portraitFor(id: CharacterId, previous: Avatar | null): Avatar {
+  const female = id.startsWith("female");
+  return {
+    skin: previous?.skin ?? SKINS[1],
+    hair: previous?.hair ?? (female ? "long" : "short"),
+    hairColor: previous?.hairColor ?? HAIR_COLORS[0],
+    shirt: previous?.shirt ?? SHIRTS[0],
+    model: id,
+  };
 }
 
 export function AvatarCreator({ initial, messages: m, onSaved }: { initial: Avatar | null; messages: Messages; onSaved: (avatar: Avatar) => void }) {
-  const [avatar, setAvatar] = useState<Avatar>(initial ?? { skin: SKINS[1], hair: "short", hairColor: HAIR_COLORS[0], shirt: SHIRTS[0] });
+  const [chosen, setChosen] = useState<CharacterId>(initial ? playerCharacter(initial) : "female-a");
+  const [cue, setCue] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
   async function save() {
     setBusy(true);
+    const avatar = portraitFor(chosen, initial);
     const result = await saveAvatarAction(avatar);
     setBusy(false);
     if (result.ok) onSaved(avatar);
@@ -46,22 +38,39 @@ export function AvatarCreator({ initial, messages: m, onSaved }: { initial: Avat
   }
 
   return (
-    <div className="card mx-auto max-w-3xl bg-white p-5 md:p-8">
-      <h1 className="font-display text-3xl">{m["game.creatorTitle"]}</h1>
-      <p className="mt-1 text-ink-soft">{m["game.creatorText"]}</p>
-      <div className="mt-6 grid items-center gap-6 md:grid-cols-[220px_1fr]">
-        <div className="flex justify-center rounded-2xl bg-paper-deep/70 p-4">
-          <AvatarSvg avatar={avatar} className="h-56 w-44" title={m["game.creatorPreview"]} />
+    <div className="card mx-auto max-w-4xl overflow-hidden bg-white">
+      <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className="relative h-72 bg-gradient-to-b from-[#bfe6f7] to-[#f2e6cf] md:h-auto md:min-h-[28rem]">
+          <CharacterStage id={chosen} cue={cue} className="absolute inset-0" />
+          <p className="absolute inset-x-0 bottom-3 text-center text-sm font-semibold text-ink-soft">{m["game.creatorPreview"]}</p>
         </div>
-        <div className="space-y-4">
-          <Swatches legend={m["game.skin"]} values={SKINS} value={avatar.skin as (typeof SKINS)[number]} onChange={(skin) => setAvatar({ ...avatar, skin })} color />
-          <Swatches legend={m["game.hair"]} values={HAIR_STYLES} value={avatar.hair} onChange={(hair) => setAvatar({ ...avatar, hair })} label={(v) => m[`game.hair.${v}`]} />
-          <Swatches legend={m["game.hairColor"]} values={HAIR_COLORS} value={avatar.hairColor as (typeof HAIR_COLORS)[number]} onChange={(hairColor) => setAvatar({ ...avatar, hairColor })} color />
-          <Swatches legend={m["game.shirt"]} values={SHIRTS} value={avatar.shirt as (typeof SHIRTS)[number]} onChange={(shirt) => setAvatar({ ...avatar, shirt })} color />
+        <div className="p-5 md:p-8">
+          <h1 className="font-display text-3xl">{m["game.creatorTitle"]}</h1>
+          <p className="mt-1 text-ink-soft">{m["game.creatorText"]}</p>
+          <fieldset className="mt-5">
+            <legend className="field-label">{m["game.creatorPick"]}</legend>
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-7 md:grid-cols-5">
+              {CHARACTERS.map((id, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={chosen === id}
+                  aria-label={`${m["game.creatorCharacter"]} ${i + 1}`}
+                  onClick={() => {
+                    setChosen(id);
+                    setCue((n) => n + 1);
+                  }}
+                  className={`flex aspect-square items-center justify-center rounded-2xl border-[3px] bg-paper transition active:scale-95 ${chosen === id ? "border-stamp bg-sun/20" : "border-transparent hover:border-line"}`}
+                >
+                  <img src={characterPreview(id)} alt="" width={64} height={64} className="size-14" />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {error && <p role="alert" className="mt-4 rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m["common.error"]}</p>}
+          <button type="button" onClick={() => void save()} disabled={busy} className="btn btn-primary mt-6 min-h-14 w-full text-lg">{m["game.creatorSave"]}</button>
         </div>
       </div>
-      {error && <p role="alert" className="mt-4 rounded-lg bg-stamp/10 p-3 text-sm font-medium text-stamp-deep">{m["common.error"]}</p>}
-      <button type="button" onClick={() => void save()} disabled={busy} className="btn btn-primary mt-6 w-full sm:w-auto">{m["game.creatorSave"]}</button>
     </div>
   );
 }

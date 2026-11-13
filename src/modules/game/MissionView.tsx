@@ -1,5 +1,6 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- miniaturas fijas de los personajes */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckIcon } from "@/components/brand";
 import type { Bilingual } from "@/modules/academy/types";
@@ -8,9 +9,10 @@ import { formatMessage, type Messages } from "@/modules/i18n/format";
 import { speakSpanish } from "@/modules/speech/speak";
 import { hintAction, sendMessageAction, startMissionAction, type TurnResponse } from "./actions";
 import { microphoneSupported, startRecording, toWav16k } from "./audio";
-import { AvatarSvg } from "./AvatarSvg";
+import dynamic from "next/dynamic";
+import { PLACE_BUILDING, characterPreview, npcCharacter, playerCharacter, type CharacterId } from "./three/assets";
 import { BADGES } from "./progression";
-import { SceneBackdrop } from "./scenes";
+import { placeById } from "./places";
 import type { Avatar, Tip } from "./types";
 
 export interface ClientMission {
@@ -22,7 +24,7 @@ export interface ClientMission {
   title: Bilingual;
   intro: Bilingual;
   outro: Bilingual;
-  npc: { name: string; role: Bilingual; avatar: Avatar };
+  npc: { name: string; role: Bilingual; avatar: Avatar; model?: string };
   goals: Bilingual[];
   rewards: { xp: number; badge?: string; unlocks: string[] };
 }
@@ -45,11 +47,17 @@ type ChatItem =
   | { kind: "tip"; tip: Tip }
   | { kind: "hint"; hint: { he: string; es: string; example: string } };
 
-function NpcBubble({ item, m, locale, npc, onListen }: { item: Extract<ChatItem, { kind: "npc" }>; m: Messages; locale: Locale; npc: Avatar; onListen: (text: string) => void }) {
+const CharacterStage = dynamic(() => import("./three/CharacterStage"), { ssr: false });
+
+function NpcFace({ id, className }: { id: CharacterId; className: string }) {
+  return <img src={characterPreview(id)} alt="" width={64} height={64} className={`rounded-full bg-sun/20 ${className}`} />;
+}
+
+function NpcBubble({ item, m, locale, npc, onListen }: { item: Extract<ChatItem, { kind: "npc" }>; m: Messages; locale: Locale; npc: CharacterId; onListen: (text: string) => void }) {
   const [showTranslation, setShowTranslation] = useState(false);
   return (
     <div className="pop-in flex max-w-[92%] items-end gap-2 self-start">
-      <AvatarSvg avatar={npc} className="size-9 shrink-0" />
+      <NpcFace id={npc} className="size-9 shrink-0" />
       <div className="min-w-0">
         <div className="rounded-3xl rounded-es-md bg-white px-4 py-3 shadow-card">
           <p className="text-lg leading-snug" lang="es" dir="ltr">{item.text}</p>
@@ -209,6 +217,10 @@ export function MissionView(props: {
   }
 
   const goalsDone = Math.min(step, mission.goals.length);
+  const npcId = npcCharacter(mission.placeId, mission.npc.name, mission.npc.model);
+  const playerId = playerCharacter(props.avatar);
+  const kind = placeById(mission.placeId)?.kind;
+  const buildingUrl = kind && kind !== "park" ? PLACE_BUILDING[kind].url : undefined;
 
   const header = (
     <div className="flex items-center gap-2 border-b border-line bg-paper px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-3">
@@ -247,11 +259,8 @@ export function MissionView(props: {
 
   /** El personaje en su lugar. Se mueve un poco cada vez que habla. */
   const scene = (className: string) => (
-    <div className={`relative overflow-hidden ${className}`}>
-      <SceneBackdrop placeId={mission.placeId} />
-      <div key={talk} className={`absolute inset-x-0 bottom-0 flex h-[90%] justify-center ${talk ? "npc-talk" : ""}`}>
-        <AvatarSvg avatar={mission.npc.avatar} className="h-full w-auto drop-shadow-[0_10px_12px_rgb(21_35_63/0.25)]" title={mission.npc.name} />
-      </div>
+    <div className={`relative overflow-hidden bg-gradient-to-b from-[#bfe6f7] to-[#eef6e6] ${className}`}>
+      <CharacterStage id={npcId} cue={talk} building={buildingUrl} className="absolute inset-0" />
       <span className="absolute bottom-3 start-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold shadow-card">{props.placeName}</span>
     </div>
   );
@@ -309,7 +318,7 @@ export function MissionView(props: {
         </div>
         <div className="relative min-h-0 flex-1 overflow-y-auto p-6 text-center">
           <div className="pop-in mx-auto mt-2 flex size-24 items-center justify-center rounded-full bg-sun/30">
-            <AvatarSvg avatar={props.avatar} className="h-20 w-auto" />
+            <CharacterStage id={playerId} cue={1} className="size-24" />
           </div>
           <span className="stamp animate-stamp-in mx-auto mt-4 text-2xl">{m["game.missionDone"]}</span>
           <p className="mx-auto mt-5 max-w-md text-lg">{mission.outro[locale]}</p>
@@ -373,7 +382,7 @@ export function MissionView(props: {
 
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4" data-testid="chat" aria-live="polite">
             {items.map((item, i) => {
-              if (item.kind === "npc") return <NpcBubble key={i} item={item} m={m} locale={locale} npc={mission.npc.avatar} onListen={(line) => void playNpc(line)} />;
+              if (item.kind === "npc") return <NpcBubble key={i} item={item} m={m} locale={locale} npc={npcId} onListen={(line) => void playNpc(line)} />;
               if (item.kind === "notice") return <p key={i} className="self-center rounded-xl bg-ink/80 px-3 py-2 text-sm text-paper">{item.text}</p>;
               if (item.kind === "me") {
                 return (
@@ -399,7 +408,7 @@ export function MissionView(props: {
             })}
             {busy && (
               <div className="flex items-center gap-2 self-start" aria-hidden="true">
-                <AvatarSvg avatar={mission.npc.avatar} className="size-8" />
+                <NpcFace id={npcId} className="size-8" />
                 <span className="flex gap-1 rounded-full bg-white px-3 py-2.5 shadow-card">
                   {[0, 1, 2].map((d) => <span key={d} className="typing-dot block size-2 rounded-full bg-ink-soft" style={{ animationDelay: `${d * 0.15}s` }} />)}
                 </span>

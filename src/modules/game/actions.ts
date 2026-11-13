@@ -17,6 +17,7 @@ import { evaluateTurn, missionScore, simplify, type RunContext } from "./engine"
 import { WORLD } from "./places";
 import { missionAvailable, rewardFor } from "./progression";
 import { gameCol, listMissions, runsCol, toGameState } from "./repository";
+import { CHARACTERS } from "./three/assets";
 import { HAIR_COLORS, HAIR_STYLES, SHIRTS, SKINS, type Avatar, type ErrorType, type NpcMessage, type Tip } from "./types";
 
 type Fail = { ok: false; error: string };
@@ -27,6 +28,7 @@ const avatarSchema = z.object({
   hair: z.enum(HAIR_STYLES),
   hairColor: z.enum(HAIR_COLORS),
   shirt: z.enum(SHIRTS),
+  model: z.enum(CHARACTERS).optional(),
 });
 
 export async function saveAvatarAction(input: Avatar): Promise<{ ok: true } | Fail> {

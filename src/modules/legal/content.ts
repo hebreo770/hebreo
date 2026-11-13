@@ -263,7 +263,10 @@ export const LEGAL: Record<LegalPage, Record<Locale, LegalDocument>> = {
         },
         {
           title: "Juego y sitio",
-          paragraphs: ["La ciudad usa el motor Phaser (licencia MIT). El sitio está hecho con Next.js y React (licencia MIT)."],
+          paragraphs: [
+            "Personajes y edificios 3D de Kenney (www.kenney.nl): Mini Characters y City Kit, con licencia de dominio público CC0.",
+            "La ciudad se dibuja con three.js y React Three Fiber (licencia MIT). El sitio está hecho con Next.js y React (licencia MIT).",
+          ],
         },
       ],
     },
@@ -286,7 +289,10 @@ export const LEGAL: Record<LegalPage, Record<Locale, LegalDocument>> = {
         },
         {
           title: "המשחק והאתר",
-          paragraphs: ["העיר משתמשת במנוע Phaser (רישיון MIT). האתר בנוי עם Next.js ו-React (רישיון MIT)."],
+          paragraphs: [
+            "הדמויות והבניינים בתלת־ממד של Kenney (www.kenney.nl): Mini Characters ו-City Kit, ברישיון נחלת הכלל CC0.",
+            "העיר מצוירת עם three.js ו-React Three Fiber (רישיון MIT). האתר בנוי עם Next.js ו-React (רישיון MIT).",
+          ],
         },
       ],
     },

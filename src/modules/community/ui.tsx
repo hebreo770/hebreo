@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { AvatarSvg } from "@/modules/game/AvatarSvg";
+import { characterPreview, isCharacter } from "@/modules/game/three/assets";
 import { BADGES } from "@/modules/game/progression";
 import type { Locale } from "@/modules/i18n/config";
 import type { Translator } from "@/modules/i18n/dictionary";
@@ -11,6 +12,14 @@ import { ReactionButton, ReportButton } from "./forms";
 import type { Post, PublicMember } from "./types";
 
 export function MemberAvatar({ member, size = "size-12" }: { member: Pick<PublicMember, "alias" | "avatar"> | undefined; size?: string }) {
+  if (member?.avatar && isCharacter(member.avatar.model)) {
+    return (
+      <span className={`${size} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-sun/20`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- miniatura fija del personaje */}
+        <img src={characterPreview(member.avatar.model)} alt="" width={64} height={64} className="size-[115%] max-w-none" />
+      </span>
+    );
+  }
   if (member?.avatar) {
     return (
       <span className={`${size} flex shrink-0 items-end justify-center overflow-hidden rounded-full bg-paper-deep`}>

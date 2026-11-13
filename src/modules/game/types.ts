@@ -10,6 +10,8 @@ export interface Avatar {
   hair: (typeof HAIR_STYLES)[number];
   hairColor: string;
   shirt: string;
+  /** Personaje 3D elegido (Kenney Mini Characters). Los avatares anteriores no lo tienen. */
+  model?: string;
 }
 
 export interface GameState {
@@ -58,7 +60,8 @@ export interface Mission {
   title: Bilingual;
   intro: Bilingual;
   outro: Bilingual;
-  npc: { name: string; role: Bilingual; avatar: Avatar };
+  /** model: personaje 3D (por ejemplo "female-e"); si falta, se usa el del lugar. */
+  npc: { name: string; role: Bilingual; avatar: Avatar; model?: string };
   steps: MissionStep[];
   catalog?: CatalogItem[];
   rewards: { xp: number; badge?: string; unlocks: string[] };

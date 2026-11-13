@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -8,10 +9,14 @@ import { formatMessage, type Messages } from "@/modules/i18n/format";
 import { savePositionAction } from "./actions";
 import { AvatarCreator } from "./AvatarCreator";
 import { MissionView, type ClientMission, type MissionDone, type VoiceFeatures } from "./MissionView";
-import { PLACES, STREET_ROW, placeById, startX } from "./places";
+import { PLACES, placeById, startPosition, toSaved } from "./places";
 import { BADGES, levelFor, nextMission, unlockedPlaces } from "./progression";
-import { StreetGame } from "./StreetGame";
+import { npcCharacter, playerCharacter } from "./three/assets";
+import { Joystick, type Stick } from "./three/Joystick";
 import type { Avatar, GameState } from "./types";
+
+/** La ciudad 3D se carga solo en el navegador. */
+const City3D = dynamic(() => import("./three/City3D"), { ssr: false, loading: () => <div className="size-full animate-pulse bg-[#bfe6f7]" /> });
 
 const SAVE_EVERY_MS = 30_000;
 /** La plaza de la ciudad lleva a la comunidad. */
@@ -62,11 +67,12 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
   const [mission, setMission] = useState<ClientMission | null>(null);
   const [sheet, setSheet] = useState<"badges" | "places" | null>(null);
   const [goTo, setGoTo] = useState<{ placeId: string; n: number } | null>(null);
-  const initialX = startX(props.initial.position);
-  const position = useRef(initialX);
-  const saved = useRef(initialX);
+  const initialPosition = startPosition(props.initial.position);
+  const position = useRef(initialPosition);
+  const saved = useRef(initialPosition);
   // Al volver de una misión, el personaje aparece donde estaba.
-  const [start, setStart] = useState(initialX);
+  const [start, setStart] = useState(initialPosition);
+  const stick = useRef<Stick>({ x: 0, y: 0 });
   const missionInHistory = useRef(false);
 
   const unlocked = useMemo(() => unlockedPlaces({ completed }, missions), [completed, missions]);
@@ -77,9 +83,11 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
   const placeName = (id: string) => placeById(id)?.name[locale] ?? id;
 
   const savePosition = useCallback(() => {
-    if (Math.abs(position.current - saved.current) < 4) return;
-    saved.current = position.current;
-    void savePositionAction(position.current, STREET_ROW);
+    const { x, z } = position.current;
+    if (Math.hypot(x - saved.current.x, z - saved.current.z) < 3) return;
+    saved.current = { x, z };
+    const point = toSaved({ x, z });
+    void savePositionAction(point.x, point.y);
   }, []);
 
   useEffect(() => {
@@ -190,7 +198,7 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
   const nearMission = near ? missionAt(near) : null;
 
   const dock = nearPlace ? (
-    <div className="pop-in text-center" data-testid="door-panel" key={nearPlace.id}>
+    <div className="pop-in w-full rounded-2xl bg-white/95 p-3 text-center shadow-card" data-testid="door-panel" key={nearPlace.id}>
       <p className="truncate font-display text-lg leading-tight">{nearPlace.name[locale]}</p>
       {!unlocked.has(nearPlace.id) ? (
         <p className="text-sm text-ink-soft">{m["game.placeLocked"]}</p>
@@ -205,27 +213,40 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
       )}
     </div>
   ) : (
-    <p className="text-center text-sm leading-snug text-ink-soft">{m["game.controls"]}</p>
+    <p className="rounded-2xl bg-ink/70 px-3 py-2 text-center text-sm leading-snug text-paper backdrop-blur-sm">{m["game.controls"]}</p>
   );
+  // Personaje de cada lugar abierto que tiene misión: espera en la puerta.
+  const npcs = PLACES.filter((p) => unlocked.has(p.id) && p.id !== COMMUNITY_PLACE)
+    .map((p) => ({ place: p, mission: missionAt(p.id) }))
+    .filter((row): row is { place: (typeof PLACES)[number]; mission: ClientMission } => row.mission !== null)
+    .map(({ place, mission: found }) => ({ placeId: place.id, character: npcCharacter(place.id, found.npc.name, found.npc.model) }));
 
   return (
     <div className={SHELL}>
       <div className="relative min-h-0 flex-1">
-        <StreetGame
-          avatar={avatar}
-          startX={start}
+        <City3D
+          player={playerCharacter(avatar)}
+          start={start}
           unlocked={unlocked}
           target={target}
+          npcs={npcs}
           goTo={goTo}
+          stickRef={stick}
           label={m["game.mapLabel"]}
-          dir={locale === "he" ? "rtl" : "ltr"}
-          walkLeft={m["game.walkLeft"]}
-          walkRight={m["game.walkRight"]}
-          dock={dock}
+          loadingLabel={m["game.loading"]}
+          lockedLabel={m["game.closedPlace"]}
           onNear={setNear}
           onEnter={enter}
-          onMove={(x) => (position.current = x)}
+          onMove={(x, z) => (position.current = { x, z })}
         />
+
+        {/* Abajo: joystick para el pulgar y, al lado, el lugar cercano con su botón para entrar */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto">
+            <Joystick valueRef={stick} label={m["game.joystick"]} />
+          </div>
+          <div className="pointer-events-auto min-w-0 flex-1 md:max-w-sm">{dock}</div>
+        </div>
 
         {/* Barra superior: volver, nivel, lugares y personaje */}
         <div className="pointer-events-none absolute inset-x-0 top-0 space-y-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -315,7 +336,7 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
                       onClick={() => walkTo(place.id)}
                       className="flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 border-line bg-white px-3 text-start transition enabled:hover:border-ink/30 disabled:opacity-60"
                     >
-                      <span className="size-4 shrink-0 rounded-full" style={{ background: place.accent }} aria-hidden="true" />
+                      <span className="size-4 shrink-0 rounded-full" style={{ background: place.color }} aria-hidden="true" />
                       <span className="min-w-0 flex-1 font-semibold">{place.name[locale]}</span>
                       {place.id === target && <span className="badge border-stamp text-stamp">{m["game.nextBadge"]}</span>}
                       <span className="shrink-0 text-sm font-bold text-sea">{open ? m["game.goHere"] : `🔒 ${m["game.closedPlace"]}`}</span>

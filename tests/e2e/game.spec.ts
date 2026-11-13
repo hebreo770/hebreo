@@ -11,7 +11,7 @@ async function say(page: Page, text: string) {
 async function createCharacter(page: Page) {
   await page.goto("/es/panel/juego");
   await expect(page.getByRole("heading", { name: "Creá tu personaje" })).toBeVisible();
-  await page.getByRole("button", { name: "Rulos" }).click();
+  await page.getByRole("button", { name: "Personaje 3" }).click();
   await page.getByRole("button", { name: "Empezar mi vida en la ciudad" }).click();
   await expect(page.getByTestId("hud")).toContainText("0 puntos");
 }
@@ -61,7 +61,7 @@ test("juego: crear personaje, misión del día 1 con corrección y apertura del 
   await teacherContext.close();
 });
 
-test("juego: caminar hasta el supermercado (teclado en computadora, flecha en celular) y hacer la compra", async ({ page, isMobile }) => {
+test("juego: caminar hasta el supermercado (teclado en computadora, joystick en celular) y hacer la compra", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await signup(page, "Compradora", uniqueEmail("compra"));
   await expect(page).toHaveURL(/panel\/alumno/);
@@ -77,10 +77,12 @@ test("juego: caminar hasta el supermercado (teclado en computadora, flecha en ce
 
   // Caminar hacia la derecha por la vereda hasta la puerta del supermercado.
   if (isMobile) {
-    const arrow = page.getByRole("button", { name: "Caminar a la derecha" });
-    const box = (await arrow.boundingBox())!;
+    // En el celular se camina con el joystick: se apoya el dedo y se arrastra hacia la derecha.
+    const stick = page.getByTestId("joystick");
+    const box = (await stick.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 });
     await expect(page.getByTestId("door-panel")).toContainText("Supermercado", { timeout: 10_000 });
     await page.mouse.up();
   } else {
