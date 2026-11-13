@@ -62,7 +62,7 @@ Al arrancar se carga el curso **A1 · Primeros pasos**: la Semana 1 tiene tres l
 3. Abrí **Cursos**, elegí la lección y seleccioná el video en "Video de la lección".
 4. Entrá como alumno: la evaluación se habilita recién después de mirar el video.
 
-El juego está en **Ciudad**, en el menú del alumno. En computadora se camina con las flechas o WASD; en celular, tocando el mapa.
+El juego está en **Ciudad**, en el menú del alumno. Es una calle vista de costado: se camina deslizando la calle, con las flechas grandes de abajo o con el teclado (flechas o A/D); tocando un lugar, el personaje va solo. En el celular ocupa toda la pantalla y la flecha «atrás» cierra la conversación.
 
 Los videos subidos quedan en la carpeta `.media/` de tu PC, pero las lecciones se reinician al apagar el simulador. Para no tener que volver a subir tu video, elegilo de nuevo en la lección.
 

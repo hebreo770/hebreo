@@ -61,8 +61,7 @@ test("juego: crear personaje, misión del día 1 con corrección y apertura del 
   await teacherContext.close();
 });
 
-test("juego: caminar con el teclado hasta el supermercado y hacer la compra", async ({ page, isMobile }) => {
-  test.skip(isMobile, "El teclado se prueba en computadora; en celular se camina tocando el mapa.");
+test("juego: caminar hasta el supermercado (teclado en computadora, flecha en celular) y hacer la compra", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await signup(page, "Compradora", uniqueEmail("compra"));
   await expect(page).toHaveURL(/panel\/alumno/);
@@ -77,10 +76,19 @@ test("juego: caminar con el teclado hasta el supermercado y hacer la compra", as
   await page.getByRole("button", { name: "Volver a la ciudad" }).click();
 
   // Caminar hacia la derecha por la vereda hasta la puerta del supermercado.
-  await page.getByTestId("city-canvas").hover();
-  await page.keyboard.down("ArrowRight");
-  await expect(page.getByTestId("door-panel")).toContainText("Supermercado", { timeout: 10_000 });
-  await page.keyboard.up("ArrowRight");
+  if (isMobile) {
+    const arrow = page.getByRole("button", { name: "Caminar a la derecha" });
+    const box = (await arrow.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(page.getByTestId("door-panel")).toContainText("Supermercado", { timeout: 10_000 });
+    await page.mouse.up();
+  } else {
+    await page.getByTestId("city-canvas").hover();
+    await page.keyboard.down("ArrowRight");
+    await expect(page.getByTestId("door-panel")).toContainText("Supermercado", { timeout: 10_000 });
+    await page.keyboard.up("ArrowRight");
+  }
   await page.getByTestId("door-panel").getByRole("button", { name: "Entrar y hablar con Marta" }).click();
   await page.getByRole("button", { name: "Empezar" }).click();
 
@@ -103,4 +111,29 @@ test("juego: la ayuda muestra un ejemplo en el idioma de la interfaz", async ({ 
   await page.getByRole("button", { name: "Empezar" }).click();
   await page.getByRole("button", { name: "Ayuda" }).click();
   await expect(page.getByTestId("hint")).toContainText("Me llamo Dana.");
+});
+
+test("juego: la lista de lugares lleva caminando y la flecha atrás cierra la conversación", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signup(page, "Paseante", uniqueEmail("paseo"));
+  await expect(page).toHaveURL(/panel\/alumno/);
+  await createCharacter(page);
+
+  // Los lugares cerrados no se pueden elegir; el edificio propio sí.
+  await page.getByRole("button", { name: "Lugares" }).click();
+  const list = page.getByRole("dialog", { name: "Lugares de la ciudad" });
+  await expect(list.getByRole("button", { name: /Hospital/ })).toBeDisabled();
+  await list.getByRole("button", { name: /Tu edificio/ }).click();
+  await expect(page.getByTestId("door-panel")).toContainText("Tu edificio");
+
+  // Entrar a la misión y volver con la flecha "atrás" del navegador.
+  await page.getByTestId("door-panel").getByRole("button").click();
+  await expect(page.getByRole("button", { name: "Empezar" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("door-panel")).toContainText("Tu edificio");
+  await expect(page).toHaveURL(/panel\/juego/);
+
+  // El botón de volver lleva al panel.
+  await page.getByRole("link", { name: "Salir de la ciudad" }).click();
+  await expect(page).toHaveURL(/panel\/alumno/);
 });

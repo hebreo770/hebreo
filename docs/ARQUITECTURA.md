@@ -11,7 +11,6 @@ Un solo proyecto web dividido en módulos. Es más barato y simple que varios si
 | Firebase Auth | Cuentas y contraseñas | Gratis y seguro; no guardamos contraseñas |
 | Firestore | Base de datos | Plan gratuito y sin servidor que mantener |
 | Vercel | Publicación | Simple de operar |
-| Phaser 4 | Mapa 2D del juego | Motor de juegos web probado; se carga solo en la pantalla del juego |
 | Cloudflare R2 | Videos | 10 GB gratis y sin costo por reproducción; enlaces firmados que vencen |
 
 ## Carpetas
@@ -108,7 +107,7 @@ Los textos originales están en `src/modules/i18n/messages/`. Lo editado desde e
 
 ## Juego
 
-- **Mapa:** `CityGame.tsx` usa Phaser y se carga solo en el navegador. Los textos (objetivos, diálogos, botones) están en React encima del mapa, porque así el hebreo se ve correctamente.
+- **Calle:** `StreetGame.tsx` dibuja la ciudad como una calle vista de costado, en SVG hecho a mano (`StreetArt.tsx`), sin motor de juegos ni imágenes externas. El orden y la posición de los lugares están en `places.ts`. El movimiento corre en un bucle de animación que mueve las capas con `transform` (la ciudad del fondo va más lenta, para dar profundidad) sin volver a dibujar React en cada cuadro. Los textos (misión, puerta cercana, botones) están en React encima de la calle, así el hebreo se ve bien. En el celular el juego ocupa toda la pantalla; al entrar a una conversación se agrega un paso al historial para que la flecha «atrás» vuelva a la calle.
 - **Misiones como datos:** cada misión tiene personaje, pasos, objetivos y recompensas, y se guarda en `missions`. El guion inicial está en `scripts/content/missions.ts`.
 - **Motor de conversación:** `engine.ts` decide si se cumplió el objetivo y clasifica cada respuesta en uno de estos tipos: bien, gramática, vocabulario, comprensión, escrito en hebreo, o correcto pero poco natural. Tiene pruebas propias. En la Etapa 4 la IA conversa, pero estas reglas siguen controlando objetivos y puntos.
 - **Seguridad:** el navegador no recibe las palabras esperadas. El servidor evalúa cada mensaje, abre los lugares y da la experiencia una sola vez por misión.

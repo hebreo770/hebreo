@@ -470,7 +470,7 @@
   "game.practice": "Volver a practicar",
   "game.enter": "Entrar y hablar con {npc}",
   "game.placeSoon": "Próximamente: la misión de este lugar llega en una próxima etapa.",
-  "game.controls": "Caminá con las flechas o tocando el mapa. Acercate a una puerta para entrar.",
+  "game.controls": "Deslizá la calle o usá las flechas. Tocá un lugar y tu personaje va solo.",
   "game.locked": "Ese lugar todavía no está abierto.",
   "game.emptyMessage": "Escribí algo antes de enviar.",
   "game.runClosed": "Esta conversación terminó. Volvé a empezar la misión.",
@@ -1167,5 +1167,15 @@
   "videos.lesson": "Se muestra en la lección",
   "videos.noLesson": "— Ninguna todavía —",
   "videos.errorNotReady": "El video todavía no terminó de subirse.",
-  "videos.assignHint": "Después de subir un video, elegí abajo en qué lección se muestra. Aparece arriba de la lección, antes de la evaluación."
+  "videos.assignHint": "Después de subir un video, elegí abajo en qué lección se muestra. Aparece arriba de la lección, antes de la evaluación.",
+  "game.back": "Salir de la ciudad",
+  "game.walkLeft": "Caminar a la izquierda",
+  "game.walkRight": "Caminar a la derecha",
+  "game.places": "Lugares",
+  "game.placesTitle": "Lugares de la ciudad",
+  "game.goHere": "Ir",
+  "game.closedPlace": "Cerrado",
+  "game.close": "Cerrar",
+  "game.goNow": "Ir",
+  "game.nextBadge": "Tu misión"
 }
