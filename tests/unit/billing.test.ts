@@ -53,7 +53,7 @@ describe("límites del plan", () => {
   it("la semana fuera del plan queda cerrada, pero el profesor puede abrirla", () => {
     const lesson = (id: string, weekId: string) => ({
       id, courseId: "c", weekId, order: 1, title: { es: id, he: id }, description: { es: "", he: "" },
-      videoId: null, materials: [], status: "published" as const, quiz: DEFAULT_QUIZ,
+      videoId: null, materials: [], status: "published" as const, quiz: DEFAULT_QUIZ, city: null,
     });
     const tree: CourseTree = {
       course: { id: "c", level: "A1", title: { es: "C", he: "C" }, description: { es: "", he: "" }, status: "published", unlockMode: "auto", requireVideo: false, requirePass: false, order: 1 } as CourseTree["course"],

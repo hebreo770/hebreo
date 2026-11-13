@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ALERT, login, signup, TEACHER, uniqueEmail } from "./helpers";
 
 async function newStudent(browser: Browser, opts: { baseURL?: string; viewport: { width: number; height: number } | null; isMobile: boolean }, name: string) {
-  const context = await browser.newContext({ baseURL: opts.baseURL, viewport: opts.viewport, isMobile: opts.isMobile });
+  const context = await browser.newContext({ baseURL: opts.baseURL, viewport: opts.viewport, isMobile: opts.isMobile, hasTouch: !!opts.isMobile, reducedMotion: "reduce" });
   const page = await context.newPage();
   await signup(page, name, uniqueEmail(name.toLowerCase()));
   await expect(page).toHaveURL(/panel\/alumno/);
@@ -153,7 +153,7 @@ test("moderación: un reporte llega al profesor, que oculta la publicación y li
   await expect(caro.getByText("Gracias, lo vamos a revisar.")).toBeVisible();
 
   // El profesor revisa.
-  const teacherContext = await browser.newContext(opts);
+  const teacherContext = await browser.newContext({ ...opts, hasTouch: !!opts.isMobile, reducedMotion: "reduce" });
   const teacher = await teacherContext.newPage();
   await login(teacher, TEACHER);
   await expect(teacher).toHaveURL(/panel\/profesor/);

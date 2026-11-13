@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, signup, TEACHER, uniqueEmail } from "./helpers";
+import { ADMIN, login, signup, TEACHER, uniqueEmail } from "./helpers";
+import { completeQuiz } from "./quiz-helpers";
 
 async function say(page: Page, text: string) {
   const input = page.getByLabel("Escribí en español...");
@@ -50,7 +51,7 @@ test("juego: crear personaje, misión del día 1 con corrección y apertura del 
   await expect(page.getByTestId("hud")).toContainText("Insignias: 1");
 
   // El profesor ve el juego y el error de gramática.
-  const teacherContext = await browser.newContext({ baseURL, viewport, isMobile });
+  const teacherContext = await browser.newContext({ baseURL, viewport, isMobile, hasTouch: !!isMobile, reducedMotion: "reduce" });
   const teacher = await teacherContext.newPage();
   await login(teacher, TEACHER);
   await teacher.getByTestId(`student-${email}`).click();
@@ -138,4 +139,81 @@ test("juego: la lista de lugares lleva caminando y la flecha atrás cierra la co
   // El botón de volver lleva al panel.
   await page.getByRole("link", { name: "Salir de la ciudad" }).click();
   await expect(page).toHaveURL(/panel\/alumno/);
+});
+
+test("juego: una lección con «En la ciudad» arma sola su misión, que se juega después de aprobarla", async ({ page, browser, baseURL, viewport, isMobile }) => {
+  test.setTimeout(180_000);
+
+  // El administrador completa «En la ciudad» en la primera lección del curso A1.
+  const adminContext = await browser.newContext({ baseURL, viewport, isMobile, hasTouch: !!isMobile, reducedMotion: "reduce" });
+  const admin = await adminContext.newPage();
+  await login(admin, ADMIN);
+  await expect(admin).toHaveURL(/panel\/admin/);
+  await admin.goto("/es/panel/admin/lecciones/a1-s1-l1");
+  const form = admin.getByTestId("city-form");
+  await form.getByLabel("Crear una misión en la ciudad con esta lección").check();
+  await form.getByLabel("Lugar de la ciudad").selectOption({ label: "Café" });
+  await form.getByLabel("Nombre del personaje").fill("Lucas");
+  await form.locator("#npcRole_es").fill("Mozo del café");
+  await form.locator("#intro_es").fill("Después de clase entrás al café a practicar.");
+  await form.locator("#step1_npc").fill("¡Hola! ¿Qué te sirvo?");
+  await form.locator("#step1_goal_es").fill("Pedí un café");
+  await form.locator("#step1_answer").fill("Quiero un café, por favor");
+  await form.locator("#step2_npc").fill("¿Algo más?");
+  await form.locator("#step2_goal_es").fill("Respondé si querés algo más");
+  await form.locator("#step2_answer").fill("No, gracias");
+  await form.locator("#step2_keywords").fill("no, nada");
+  await form.locator("#outro_es").fill("¡Que lo disfrutes! Volvé cuando quieras.");
+  await form.getByRole("button", { name: "Guardar misión de la ciudad" }).click();
+  await expect(form.getByRole("status")).toHaveText("Guardado");
+  await admin.reload();
+  await expect(admin.getByTestId("city-form")).toContainText("Lista: esta lección ya tiene su misión en la ciudad.");
+  await adminContext.close();
+
+  // Un alumno juega los días 1 y 2 de la historia.
+  await signup(page, "Practicante", uniqueEmail("practica"));
+  await expect(page).toHaveURL(/panel\/alumno/);
+  await createCharacter(page);
+  await page.getByTestId("door-panel").getByRole("button").click();
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await say(page, "Me llamo Noa");
+  await say(page, "Soy de Haifa");
+  await say(page, "Gracias");
+  await page.getByRole("button", { name: "Volver a la ciudad" }).click();
+  await page.getByTestId("current-mission").click();
+  await expect(page.getByTestId("door-panel")).toContainText("Supermercado", { timeout: 15_000 });
+  await page.getByTestId("door-panel").getByRole("button").click();
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await say(page, "Quiero agua y pan, por favor");
+  await say(page, "No, nada más, gracias");
+  await say(page, "Con tarjeta");
+  await say(page, "Chau, gracias");
+  await page.getByRole("button", { name: "Volver a la ciudad" }).click();
+
+  // La misión de la lección aparece como la que sigue, pero primero hay que estudiar.
+  const card = page.getByTestId("current-mission");
+  await expect(card).toContainText("Día 3");
+  await expect(card).toContainText("Primero estudiá la lección");
+  await card.click();
+  await expect(page).toHaveURL(/panel\/leccion\/a1-s1-l1/);
+  await page.getByRole("link", { name: /Hacer la evaluación|Volver a intentar/ }).click();
+  await completeQuiz(page, { lessonId: "a1-s1-l1" });
+  await expect(page.getByText("¡Aprobaste!")).toBeVisible();
+
+  // Ahora sí: en la ciudad, el café está abierto y Lucas espera.
+  await page.goto("/es/panel/juego");
+  await expect(page.getByTestId("current-mission")).toContainText("Te espera Lucas");
+  await page.getByTestId("current-mission").click();
+  await expect(page.getByTestId("door-panel")).toContainText("Café", { timeout: 15_000 });
+  await page.getByTestId("door-panel").getByRole("button", { name: "Entrar y hablar con Lucas" }).click();
+  await expect(page.getByText("Después de clase entrás al café a practicar.")).toBeVisible();
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByTestId("chat")).toContainText("¿Qué te sirvo?");
+  await say(page, "Hola");
+  await expect(page.getByTestId("chat")).toContainText("Perdón, no te entendí");
+  await say(page, "Un café con leche");
+  await expect(page.getByTestId("chat")).toContainText("¿Algo más?");
+  await say(page, "No, nada más");
+  await expect(page.getByText("¡Misión cumplida!")).toBeVisible();
+  await expect(page.getByTestId("mission-xp")).toContainText("+30");
 });

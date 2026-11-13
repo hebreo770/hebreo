@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Locator, type Page } from "@playwright
 import { ADMIN, ALERT, login, signup, uniqueEmail } from "./helpers";
 
 async function asAdmin(browser: Browser, baseURL: string, isMobile: boolean, viewport: { width: number; height: number } | null) {
-  const context = await browser.newContext({ baseURL, isMobile, viewport });
+  const context = await browser.newContext({ baseURL, isMobile, viewport, hasTouch: !!isMobile, reducedMotion: "reduce" });
   const page = await context.newPage();
   await login(page, ADMIN);
   await expect(page).toHaveURL(/panel\/admin$/);

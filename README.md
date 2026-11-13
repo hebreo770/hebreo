@@ -62,7 +62,9 @@ Al arrancar se carga el curso **A1 · Primeros pasos**: la Semana 1 tiene tres l
 3. Abrí **Cursos**, elegí la lección y seleccioná el video en "Video de la lección".
 4. Entrá como alumno: la evaluación se habilita recién después de mirar el video.
 
-El juego está en **Ciudad**, en el menú del alumno. Es una calle vista de costado: se camina deslizando la calle, con las flechas grandes de abajo o con el teclado (flechas o A/D); tocando un lugar, el personaje va solo. En el celular ocupa toda la pantalla y la flecha «atrás» cierra la conversación.
+El juego está en **Ciudad**, en el menú del alumno: una ciudad 3D con personajes animados. Se camina con el joystick (celular), con el teclado (flechas o WASD) o tocando un lugar. En el celular ocupa toda la pantalla y la flecha «atrás» cierra la conversación.
+
+**Agregar misiones sin programar:** en el editor de una lección, completá **En la ciudad** (lugar, personaje, situación y 2 a 4 intercambios). El juego arma solo la misión y la ubica en la historia; el alumno la juega después de aprobar la lección.
 
 Los videos subidos quedan en la carpeta `.media/` de tu PC, pero las lecciones se reinician al apagar el simulador. Para no tener que volver a subir tu video, elegilo de nuevo en la lección.
 

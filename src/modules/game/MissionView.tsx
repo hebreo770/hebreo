@@ -27,6 +27,9 @@ export interface ClientMission {
   npc: { name: string; role: Bilingual; avatar: Avatar; model?: string };
   goals: Bilingual[];
   rewards: { xp: number; badge?: string; unlocks: string[] };
+  /** Misión armada con una lección: se habilita al aprobarla. */
+  lessonId?: string;
+  lessonDone?: boolean;
 }
 
 export type MissionDone = NonNullable<Extract<TurnResponse, { ok: true }>["done"]>;

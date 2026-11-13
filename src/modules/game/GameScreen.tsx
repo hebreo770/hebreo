@@ -204,6 +204,11 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
         <p className="text-sm text-ink-soft">{m["game.placeLocked"]}</p>
       ) : nearPlace.id === COMMUNITY_PLACE ? (
         <Link href={`/${locale}/panel/comunidad`} className="btn btn-primary mt-1 min-h-11 w-full">{m["game.plazaEnter"]}</Link>
+      ) : nearMission && !nearMission.lessonDone ? (
+        <>
+          <p className="text-sm text-ink-soft">{m["game.lessonFirst"]}</p>
+          <Link href={`/${locale}/panel/leccion/${nearMission.lessonId}`} className="btn btn-primary mt-1 min-h-11 w-full">{m["game.goToLesson"]}</Link>
+        </>
       ) : nearMission ? (
         <button type="button" onClick={() => enter(nearPlace.id)} className="btn btn-primary mt-1 min-h-11 w-full">
           {completed[nearMission.id] ? m["game.practice"] : formatMessage(m["game.enter"], { npc: nearMission.npc.name })}
@@ -281,10 +286,13 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
             </div>
           </div>
 
-          {/* Misión que sigue: tocándola, el personaje camina hasta ahí */}
+          {/* Misión que sigue: tocándola, el personaje camina hasta ahí (o, si falta estudiar, va a la lección) */}
           <button
             type="button"
-            onClick={() => next && target && walkTo(next.placeId)}
+            onClick={() => {
+              if (next && !next.lessonDone) router.push(`/${locale}/panel/leccion/${next.lessonId}`);
+              else if (next && target) walkTo(next.placeId);
+            }}
             className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-white/95 px-3 py-2 text-start shadow-card"
             data-testid="current-mission"
           >
@@ -293,13 +301,17 @@ export function GameScreen(props: { locale: Locale; messages: Messages; initial:
               {next ? (
                 <>
                   <span className="block truncate text-xs font-bold text-stamp">{next.title[locale]}</span>
-                  <span className="block text-sm leading-snug">{formatMessage(m["game.goTo"], { place: placeName(next.placeId), npc: next.npc.name })}</span>
+                  <span className="block text-sm leading-snug">
+                    {next.lessonDone === false ? m["game.lessonFirst"] : formatMessage(m["game.goTo"], { place: placeName(next.placeId), npc: next.npc.name })}
+                  </span>
                 </>
               ) : (
                 <span className="block text-sm">{m["game.seasonDone"]}</span>
               )}
             </span>
-            {next && target && <span className="shrink-0 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">{m["game.goNow"]}</span>}
+            {next && (target || next.lessonDone === false) && (
+              <span className="shrink-0 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-bold text-paper">{next.lessonDone === false ? m["game.study"] : m["game.goNow"]}</span>
+            )}
           </button>
         </div>
 

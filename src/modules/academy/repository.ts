@@ -1,4 +1,5 @@
 import "server-only";
+import { toLessonCity } from "@/modules/game/lessonMissions";
 import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import { cached } from "@/modules/cache";
 import { adminDb } from "@/modules/firebase/admin";
@@ -75,6 +76,7 @@ export function toLesson(snap: DocumentSnapshot): Lesson {
     materials: Array.isArray(d.materials) ? d.materials : [],
     status: d.status === "published" ? "published" : "draft",
     quiz: { ...DEFAULT_QUIZ, ...(d.quiz ?? {}) },
+    city: toLessonCity(d.city),
   };
 }
 

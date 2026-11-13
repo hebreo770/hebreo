@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CityForm } from "@/modules/academy/admin/CityForm";
 import { DeleteLesson, LessonForm } from "@/modules/academy/admin/LessonForms";
 import { QuizEditor } from "@/modules/academy/admin/QuizEditor";
 import { getCourseTree, getLessonCourseId, listVideos } from "@/modules/academy/repository";
@@ -20,7 +21,7 @@ export default async function AdminLessonPage({ params }: PageProps<"/[lang]/pan
   const messages = await getDictionary(locale);
   const t = translatorFor(messages);
   const videos = (await listVideos()).filter((v) => v.status === "ready");
-  const formMessages = pickMessages(messages, "field.", "status.", "lessonEdit.", "common.", "admin.", "quizEditor.");
+  const formMessages = pickMessages(messages, "field.", "status.", "lessonEdit.", "common.", "admin.", "quizEditor.", "cityEdit.");
   const courseHref = `/${locale}/panel/admin/cursos/${tree.course.id}`;
   const week = tree.weeks.find((w) => w.id === lesson.weekId);
 
@@ -39,6 +40,12 @@ export default async function AdminLessonPage({ params }: PageProps<"/[lang]/pan
       <section className="card bg-white p-5">
         <h2 className="mb-4 font-display text-2xl">{t("lessonEdit.content")}</h2>
         <LessonForm lesson={lesson} videos={videos.map((v) => ({ id: v.id, title: v.title, durationSec: v.durationSec }))} messages={formMessages} />
+      </section>
+
+      <section className="card bg-white p-5">
+        <h2 className="font-display text-2xl">{t("cityEdit.title")}</h2>
+        <p className="mb-4 mt-1 text-ink-soft">{t("cityEdit.text")}</p>
+        <CityForm lessonId={lesson.id} city={lesson.city} messages={formMessages} locale={locale} />
       </section>
 
       <section>

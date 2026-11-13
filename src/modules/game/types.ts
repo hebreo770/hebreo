@@ -65,6 +65,8 @@ export interface Mission {
   steps: MissionStep[];
   catalog?: CatalogItem[];
   rewards: { xp: number; badge?: string; unlocks: string[] };
+  /** Si la misión la armó el juego a partir de una lección: se juega después de aprobarla. */
+  lessonId?: string;
 }
 
 export interface NpcMessage {

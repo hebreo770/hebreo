@@ -19,7 +19,7 @@ const question: Question = {
 function lesson(id: string, weekId: string, order: number, withVideo = true): Lesson {
   return {
     id, courseId: "c", weekId, order, title: both(id), description: both(""), videoId: withVideo ? `v-${id}` : null,
-    materials: [], status: "published", quiz: { ...DEFAULT_QUIZ, questions: [question] },
+    materials: [], status: "published", quiz: { ...DEFAULT_QUIZ, questions: [question] }, city: null,
   };
 }
 

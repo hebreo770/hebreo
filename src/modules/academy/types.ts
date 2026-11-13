@@ -1,3 +1,4 @@
+import type { LessonCity } from "@/modules/game/lessonMissions";
 import type { Locale } from "@/modules/i18n/config";
 
 /** Texto en los dos idiomas de la interfaz. */
@@ -104,6 +105,8 @@ export interface Lesson {
   materials: Material[];
   status: PublishStatus;
   quiz: Quiz;
+  /** "En la ciudad": con esto el juego arma solo una misión de la lección. */
+  city: LessonCity | null;
 }
 
 export interface Video {

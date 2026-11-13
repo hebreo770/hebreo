@@ -2,6 +2,8 @@ import "server-only";
 import { Timestamp, type DocumentSnapshot } from "firebase-admin/firestore";
 import { cached } from "@/modules/cache";
 import { adminDb } from "@/modules/firebase/admin";
+import { COURSES_TAG, getCourseTree, listCourses } from "@/modules/academy/repository";
+import { assembleMissions, cityReady, missionFromLesson, type LessonSource } from "./lessonMissions";
 import type { GameState, Mission } from "./types";
 
 export const gameCol = () => adminDb().collection("game");
@@ -30,7 +32,8 @@ export async function getGameState(uid: string): Promise<GameState> {
   return toGameState(await gameCol().doc(uid).get());
 }
 
-export const listMissions = () =>
+/** Misiones escritas a mano (historia principal), guardadas en la base. */
+const writtenMissions = () =>
   cached(
     async (): Promise<Mission[]> => {
       const snap = await missionsCol().get();
@@ -41,6 +44,38 @@ export const listMissions = () =>
     },
     ["missions"],
     [MISSIONS_TAG],
+  );
+
+/** Lecciones publicadas que tienen "En la ciudad" completo, en el orden del curso. */
+async function lessonSources(): Promise<LessonSource[]> {
+  const courses = await listCourses(false);
+  const trees = await Promise.all(courses.map((c) => getCourseTree(c.id)));
+  const sources: LessonSource[] = [];
+  trees.forEach((tree, c) => {
+    if (!tree) return;
+    for (const week of tree.weeks) {
+      if (week.status !== "published") continue;
+      for (const lesson of tree.lessons.filter((l) => l.weekId === week.id && l.status === "published")) {
+        if (!cityReady(lesson.city)) continue;
+        sources.push({ id: lesson.id, title: lesson.title, city: lesson.city, position: c * 100_000 + week.order * 1000 + lesson.order });
+      }
+    }
+  });
+  return sources;
+}
+
+/**
+ * Todas las misiones del juego: las escritas a mano y las que se arman solas con las lecciones.
+ * Se renueva al editar una misión o un curso.
+ */
+export const listMissions = () =>
+  cached(
+    async (): Promise<Mission[]> => {
+      const [written, sources] = await Promise.all([writtenMissions(), lessonSources()]);
+      return assembleMissions(written, sources.map(missionFromLesson));
+    },
+    ["missions-all"],
+    [MISSIONS_TAG, COURSES_TAG],
   );
 
 export interface RunTurn {

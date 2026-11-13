@@ -3,25 +3,25 @@
 import { ContactShadows, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
-import { Box3, type Mesh, type PerspectiveCamera } from "three";
-import type { CharacterId } from "./assets";
+import type { Mesh, PerspectiveCamera } from "three";
+import { CHARACTER_SCALE, type CharacterId } from "./assets";
 import { Character, type CharacterAction, type CharacterHandle } from "./Character";
 
-/** Encuadra la cámara según la altura real del personaje (de cuerpo entero o, con fondo, un poco más abierta). */
-function FrameCharacter({ handle, wide }: { handle: React.RefObject<CharacterHandle | null>; wide: boolean }) {
+/** Altura con la que se ven los personajes (0,78 unidades del modelo × la escala). */
+const HEIGHT = 0.78 * CHARACTER_SCALE;
+
+/** Encuadra la cámara al personaje: de cuerpo entero o, con su edificio detrás, un poco más abierta. */
+function FrameCharacter({ wide }: { wide: boolean }) {
   const done = useRef(false);
   useFrame((state) => {
-    const group = handle.current?.group;
-    if (done.current || !group) return;
-    // Medida precisa: con los huesos en su pose real (la del modelo sin animar engaña).
-    const box = new Box3().setFromObject(group, true);
-    const height = box.max.y - box.min.y;
-    if (!Number.isFinite(height) || height <= 0) return;
+    if (done.current) return;
     done.current = true;
     const camera = state.camera as PerspectiveCamera;
-    const distance = (height * (wide ? 1.9 : 1.35)) / Math.tan((camera.fov * Math.PI) / 360);
-    camera.position.set(0, height * (wide ? 0.62 : 0.55), distance * 0.5);
-    camera.lookAt(0, height * (wide ? 0.62 : 0.5), 0);
+    const visible = HEIGHT * (wide ? 1.9 : 1.3);
+    const distance = visible / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    const lookY = HEIGHT * (wide ? 0.62 : 0.5);
+    camera.position.set(0, lookY + 0.15, distance);
+    camera.lookAt(0, lookY, 0);
   });
   return null;
 }
@@ -71,7 +71,7 @@ export default function CharacterStage({
         <Suspense fallback={null}>
           {building && <Backdrop url={building} />}
           <Character ref={handle} key={id} id={id} action={action} position={[0, 0, 0]} rotation={[0, -0.25, 0]} />
-          <FrameCharacter key={`marco-${id}`} handle={handle} wide={!!building} />
+          <FrameCharacter key={`marco-${id}`} wide={!!building} />
           <ContactShadows position={[0, 0.01, 0]} opacity={0.35} scale={4} blur={2.2} far={2} />
         </Suspense>
       </Canvas>

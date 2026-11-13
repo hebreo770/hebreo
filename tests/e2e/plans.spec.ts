@@ -6,8 +6,9 @@ import { completeQuiz } from "./quiz-helpers";
 
 type Opts = { baseURL?: string; viewport: { width: number; height: number } | null; isMobile: boolean };
 
+/** El administrador trabaja en la computadora (el alumno es el que se prueba en celular). */
 async function adminPage(browser: Browser, opts: Opts) {
-  const context = await browser.newContext(opts);
+  const context = await browser.newContext({ baseURL: opts.baseURL, viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   await login(page, ADMIN);
   await expect(page).toHaveURL(/panel\/admin/);
@@ -187,7 +188,7 @@ test("certificado: al terminar el curso con un plan que lo incluye, se emite y s
   const url = page.url();
 
   // Cualquiera puede verificarlo, sin cuenta.
-  const visitor = await browser.newContext(opts);
+  const visitor = await browser.newContext({ ...opts, hasTouch: !!opts.isMobile, reducedMotion: "reduce" });
   const anon = await visitor.newPage();
   await anon.goto(url.replace("/es/", "/he/"));
   await expect(anon.getByTestId("certificate-status")).toContainText("תעודה בתוקף");

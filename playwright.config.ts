@@ -16,6 +16,9 @@ export default defineConfig({
     // Usa el navegador ya instalado en Windows para no descargar otro.
     channel: process.env.PW_CHANNEL ?? "msedge",
     trace: "retain-on-failure",
+    // Sin desplazamiento animado: si la página se mueve mientras la prueba toca un botón, le pifia.
+    // El sitio respeta "menos movimiento" igual que en el teléfono de quien lo elige.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     { name: "computadora", use: { viewport: { width: 1280, height: 800 } } },

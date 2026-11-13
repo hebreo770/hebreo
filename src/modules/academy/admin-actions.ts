@@ -5,6 +5,9 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requestLocale, requireRole } from "@/modules/auth/session";
 import { adminDb } from "@/modules/firebase/admin";
+import { MAX_CITY_STEPS, cityReady, type LessonCity } from "@/modules/game/lessonMissions";
+import { PLACES } from "@/modules/game/places";
+import { isCharacter } from "@/modules/game/three/assets";
 import { signedUploadUrl, storedSize, removeStored } from "@/modules/media/storage";
 import { logError } from "@/modules/observability/logger";
 import { writeAudit } from "@/modules/users/repository";
@@ -246,6 +249,50 @@ export async function updateLessonAction(_: ActionState, form: FormData): Promis
   const result = await run("admin.updateLesson", async () => {
     await ref.update(parsed.data);
     await writeAudit({ actorUid: admin.uid, action: "lesson.update", target: lessonId });
+  });
+  refresh(courseId);
+  return result;
+}
+
+/**
+ * "En la ciudad" de una lección: con esto el juego arma solo una misión.
+ * Si se activa, tiene que tener lugar, personaje y al menos un intercambio completo.
+ */
+export async function saveLessonCityAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const lessonId = String(form.get("lessonId") ?? "");
+  if (!lessonId || lessonId.includes("/")) return { status: "error", error: "common.error" };
+  const text = (name: string, max = 300) => String(form.get(name) ?? "").trim().slice(0, max);
+  const steps = Array.from({ length: MAX_CITY_STEPS }, (_, i) => {
+    const n = i + 1;
+    return {
+      npc: text(`step${n}_npc`, 200),
+      npcHe: text(`step${n}_npcHe`, 200),
+      goal: { es: text(`step${n}_goal_es`, 120), he: text(`step${n}_goal_he`, 120) },
+      answer: text(`step${n}_answer`, 200),
+      keywords: text(`step${n}_keywords`, 200).split(",").map((k) => k.trim()).filter(Boolean).slice(0, 12),
+    };
+  }).filter((step) => step.npc || step.answer);
+  const placeId = text("placeId", 40);
+  const npcModel = text("npcModel", 20);
+  const city: LessonCity = {
+    enabled: form.get("enabled") === "on",
+    placeId: PLACES.some((p) => p.id === placeId && p.id !== "plaza") ? placeId : "",
+    npcName: text("npcName", 40),
+    npcRole: { es: text("npcRole_es", 80), he: text("npcRole_he", 80) },
+    npcModel: isCharacter(npcModel) ? npcModel : "",
+    intro: { es: text("intro_es", 600), he: text("intro_he", 600) },
+    outro: { es: text("outro_es", 600), he: text("outro_he", 600) },
+    steps,
+  };
+  if (city.enabled && !cityReady(city)) return { status: "error", error: "cityEdit.errorIncomplete" };
+  if (city.steps.some((s) => (s.npc && !s.answer) || (!s.npc && s.answer))) return { status: "error", error: "cityEdit.errorStep" };
+  const ref = lessonsCol().doc(lessonId);
+  const courseId = (await ref.get()).data()?.courseId as string | undefined;
+  if (!courseId) return { status: "error", error: "common.error" };
+  const result = await run("admin.saveLessonCity", async () => {
+    await ref.update({ city });
+    await writeAudit({ actorUid: admin.uid, action: "lesson.city", target: lessonId, detail: city.enabled ? city.placeId : "off" });
   });
   refresh(courseId);
   return result;

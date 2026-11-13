@@ -45,7 +45,7 @@ test.describe("academia", () => {
     await expect(page.getByTestId("week-a1-s2").getByTestId("week-plan-locked")).toContainText("incluida en los planes pagos");
 
     // El administrador le asigna el plan Academia (por ejemplo, después de una transferencia).
-    const adminContext = await browser.newContext({ baseURL, viewport, isMobile });
+    const adminContext = await browser.newContext({ baseURL, viewport, isMobile, hasTouch: !!isMobile, reducedMotion: "reduce" });
     const admin = await adminContext.newPage();
     await login(admin, ADMIN);
     await expect(admin).toHaveURL(/panel\/admin/);
@@ -82,7 +82,7 @@ test.describe("academia", () => {
     await expect(page.getByTestId("quiz-score")).toContainText("5 de 6");
     await expect(page.getByText("¡Aprobaste!")).toBeVisible();
 
-    const teacherContext = await browser.newContext({ baseURL, viewport, isMobile });
+    const teacherContext = await browser.newContext({ baseURL, viewport, isMobile, hasTouch: !!isMobile, reducedMotion: "reduce" });
     const teacher = await teacherContext.newPage();
     await login(teacher, TEACHER);
     await teacher.getByTestId(`student-${email}`).click();
@@ -168,7 +168,7 @@ test("administrador: arma un curso con video y el alumno lo completa", async ({ 
   test.skip(isMobile, "El recorrido completo del editor se prueba en computadora.");
   test.setTimeout(240_000);
   const stamp = Date.now();
-  const adminContext = await browser.newContext({ baseURL, viewport, isMobile });
+  const adminContext = await browser.newContext({ baseURL, viewport, isMobile, hasTouch: !!isMobile, reducedMotion: "reduce" });
   const admin = await adminContext.newPage();
   await login(admin, ADMIN);
   await expect(admin).toHaveURL(/panel\/admin$/);
@@ -259,7 +259,7 @@ test("administrador: arma un curso con video y el alumno lo completa", async ({ 
 
 test("administrador: valida la evaluación antes de guardarla", async ({ browser, baseURL, viewport, isMobile }) => {
   test.skip(isMobile, "Se prueba en computadora.");
-  const context = await browser.newContext({ baseURL, viewport, isMobile });
+  const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch: !!isMobile, reducedMotion: "reduce" });
   const admin = await context.newPage();
   await login(admin, ADMIN);
   await expect(admin).toHaveURL(/panel\/admin$/);

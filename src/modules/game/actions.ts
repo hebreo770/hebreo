@@ -17,6 +17,7 @@ import { evaluateTurn, missionScore, simplify, type RunContext } from "./engine"
 import { WORLD } from "./places";
 import { missionAvailable, rewardFor } from "./progression";
 import { gameCol, listMissions, runsCol, toGameState } from "./repository";
+import { getProgressMap } from "@/modules/academy/repository";
 import { CHARACTERS } from "./three/assets";
 import { HAIR_COLORS, HAIR_STYLES, SHIRTS, SKINS, type Avatar, type ErrorType, type NpcMessage, type Tip } from "./types";
 
@@ -67,7 +68,9 @@ export async function startMissionAction(missionId: string): Promise<RunStart> {
   const state = toGameState(await gameCol().doc(user.uid).get());
   if (!missionAvailable(mission, state, missions)) return { ok: false, error: "game.locked" };
   // La historia completa es de los planes pagos; el gratuito tiene los primeros días.
-  if (!missionAllowed(mission.day, (await entitlementsFor(user)).limits)) return { ok: false, error: "game.planLocked" };
+  // Las misiones de las lecciones dependen de la lección: si el plan deja verla y la aprobó, puede practicarla.
+  if (!mission.lessonId && !missionAllowed(mission.day, (await entitlementsFor(user)).limits)) return { ok: false, error: "game.planLocked" };
+  if (mission.lessonId && !(await getProgressMap(user.uid)).get(mission.lessonId)?.passed) return { ok: false, error: "game.lessonFirst" };
   if (!(await allowAction(user.uid, "mission"))) return { ok: false, error: "common.tooMany" };
 
   const ref = runsCol().doc();

@@ -14,7 +14,7 @@ function emulatorDb() {
 }
 
 async function contextIn(browser: Browser, timezoneId: string, opts: { baseURL?: string; viewport: { width: number; height: number } | null; isMobile: boolean }) {
-  return browser.newContext({ baseURL: opts.baseURL, viewport: opts.viewport, isMobile: opts.isMobile, timezoneId });
+  return browser.newContext({ baseURL: opts.baseURL, viewport: opts.viewport, isMobile: opts.isMobile, timezoneId, hasTouch: !!opts.isMobile, reducedMotion: "reduce" });
 }
 
 /** Espera a que el navegador le haya dicho al servidor su zona horaria. */

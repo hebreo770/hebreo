@@ -24,6 +24,14 @@ html {
   scroll-padding-top: 5rem;
 }
 
+/* En el celular, la barra de navegación fija de abajo no tapa lo que se muestra al desplazarse
+   (por ejemplo, un botón o un campo al tocarlo). */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: 6.5rem;
+  }
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
